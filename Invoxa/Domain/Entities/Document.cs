@@ -1,16 +1,26 @@
 ﻿using Domain.Enums;
+using Domain.Exceptions;
+using Domain.Records;
 
 namespace Domain.Entities;
 
 public class Document
 {
-    public Guid Id { get; private set; } = Guid.NewGuid();
+    public Guid Id { get; private set; }
     public DocumentType Type { get; private set; }
-    public DocumentStatus Status { get; private set; } = DocumentStatus.Pending;
-    public string FileUrl { get; private set; }
+    public DocumentStatus Status { get; private set; }
+    public string FileKey { get; private set; }
+    
+    // state between uploading and successful extraction
+    public ExtractionStatus ExtractionStatus { get; private set; }
+    
+    public string? ExtractionError { get; private set; }
+    
+    // for the user to later know why it was rejected
+    public string? RejectionReason { get; private set; }
 
     public Guid? VendorId { get; private set; }
-    public virtual Vendor? Vendor { get; private set; }
+    public Vendor? Vendor { get; private set; }
 
     // example: PO# or Invoice#...
     public string? DocumentNumber { get; private set; }
@@ -35,25 +45,49 @@ public class Document
     private readonly List<LineItem> _lineItems = [];
     public IReadOnlyCollection<LineItem> LineItems => _lineItems.AsReadOnly();
     
-    public Document(DocumentType type, string fileUrl)
+    public Document(Guid id, DocumentType type, string fileKey)
     {
-        if (string.IsNullOrWhiteSpace(fileUrl))
-            throw new ArgumentException("A document must have a stored file.", nameof(fileUrl));
+        if (string.IsNullOrWhiteSpace(fileKey))
+            throw new ArgumentException("A document must have a stored file.", nameof(fileKey));
 
+        Id = id;
         Type = type;
-        FileUrl = fileUrl;
-        Status = DocumentStatus.Pending;
+        FileKey = fileKey;
     }
 
+    public void StartExtraction()
+    {
+        if (Status != DocumentStatus.Pending)
+            throw new BusinessRuleException($"Cannot extract a {Status} document.");
+        
+        // Completed is the only refusal: a crashed job leaves us in Processing,
+        // and the Hangfire retry must be allowed to restart it.
+        if (ExtractionStatus == ExtractionStatus.Completed)
+            throw new BusinessRuleException("Extraction already completed.");
+
+        ExtractionStatus = ExtractionStatus.Processing;
+        ExtractionError = null;
+    }
+    
+    public void MarkExtractionFailed(string error)
+    {
+        ExtractionStatus = ExtractionStatus.Failed;
+        ExtractionError = error;
+    }
+    
     public void ApplyExtractedFields(
         Guid? vendorId, string? documentNumber, DateOnly? issueDate,
         decimal? totalAmount, Currency? currency,
         string? upstreamReferenceNumber, string? checkNumber,
-        Dictionary<string, string>? extraFields)
+        Dictionary<string, string>? extraFields,
+        IEnumerable<LineItemData>? lineItems)
     {
         if (Status != DocumentStatus.Pending)
-            throw new InvalidOperationException(
+            throw new BusinessRuleException(
                 $"Extracted fields can only be applied to a Pending document (current status: {Status}).");
+
+        if(ExtractionStatus != ExtractionStatus.Processing)
+            throw new BusinessRuleException("Extraction must be started before fields are applied.");
 
         VendorId = vendorId;
         DocumentNumber = documentNumber;
@@ -63,32 +97,44 @@ public class Document
         UpstreamReferenceNumber = upstreamReferenceNumber;
         CheckNumber = checkNumber;
         ExtraFields = extraFields ?? new Dictionary<string, string>();
-    }
 
-    public void AddLineItem(string description, decimal quantity, decimal unitPrice)
-        => _lineItems.Add(new LineItem(Id, description, quantity, unitPrice)
+        _lineItems.Clear();
+        foreach (var lineItem in lineItems ?? [])
         {
-            DocumentId = Id
-        });
+            _lineItems.Add(new LineItem(
+                Id,
+                lineItem.Description,
+                lineItem.Quantity,
+                lineItem.UnitPrice));
+        }
+        
+        ExtractionStatus = ExtractionStatus.Completed;
+    }
 
     public void Verify()
     {
         if (Status != DocumentStatus.Pending)
-            throw new InvalidOperationException($"Only a Pending document can be verified (current status: {Status}).");
+            throw new BusinessRuleException($"Only a Pending document can be verified (current status: {Status}).");
+        if (ExtractionStatus != ExtractionStatus.Completed)
+            throw new BusinessRuleException("A document can only be verified after extraction has completed.");
         Status = DocumentStatus.Verified;
     }
 
-    public void Reject()
+    public void Reject(string reason)
     {
+        if(string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("A rejection must have a reason.", nameof(reason));
         if (Status != DocumentStatus.Pending)
-            throw new InvalidOperationException($"Only a Pending document can be rejected (current status: {Status}).");
+            throw new BusinessRuleException($"Only a Pending document can be rejected (current status: {Status}).");
+        
         Status = DocumentStatus.Rejected;
+        RejectionReason = reason;
     }
 
     public void Close()
     {
         if (Status != DocumentStatus.Verified)
-            throw new InvalidOperationException("Only a Verified document can be closed.");
+            throw new BusinessRuleException("Only a Verified document can be closed.");
         Status = DocumentStatus.Closed;
     }
 }

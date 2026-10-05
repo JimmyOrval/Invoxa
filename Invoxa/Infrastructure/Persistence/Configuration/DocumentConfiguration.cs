@@ -17,7 +17,10 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
 
         builder.Property(d => d.Type).IsRequired().HasConversion<string>().HasMaxLength(20);
         builder.Property(d => d.Status).IsRequired().HasConversion<string>().HasMaxLength(20);
-        builder.Property(d => d.FileUrl).IsRequired().HasMaxLength(500);
+        builder.Property(d => d.FileKey).IsRequired().HasMaxLength(500);
+        builder.Property(d => d.ExtractionStatus).IsRequired().HasConversion<string>().HasMaxLength(20);
+        builder.Property(d => d.ExtractionError).HasMaxLength(1000);
+        builder.Property(d => d.RejectionReason).HasMaxLength(500);
         builder.Property(d => d.DocumentNumber).HasMaxLength(100);
         builder.Property(d => d.TotalAmount).HasColumnType("numeric(18,2)");
         builder.Property(d => d.Currency).HasConversion<string>().HasMaxLength(10);
@@ -34,18 +37,18 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
                 (a, b) => (a ?? new Dictionary<string, string>()).SequenceEqual(b ?? new Dictionary<string, string>()),
                 d => d.Aggregate(0, (hash, kv) => HashCode.Combine(hash, kv.Key, kv.Value)),
                 d => new Dictionary<string, string>(d)));
+#pragma warning restore
 
         builder.HasOne(d => d.Vendor)
             .WithMany()
             .HasForeignKey(d => d.VendorId)
             .OnDelete(DeleteBehavior.Restrict);
 
-        builder.Metadata.FindNavigation(nameof(Document.LineItems))!
-            .SetPropertyAccessMode(PropertyAccessMode.Field);
-
         builder.HasMany(d => d.LineItems)
-            .WithOne()
+            .WithOne(li => li.Document)
             .HasForeignKey(li => li.DocumentId)
             .OnDelete(DeleteBehavior.Cascade);
+
+        builder.Navigation(d => d.LineItems).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

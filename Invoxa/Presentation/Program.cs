@@ -1,24 +1,18 @@
-using Infrastructure.Persistence;
-using Microsoft.EntityFrameworkCore;
+using Application;
+using Hangfire;
+using Infrastructure;
+using Presentation.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// API Setup + Documentation
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen(options =>
-{
-    options.SwaggerDoc("v1", new Microsoft.OpenApi.Models.OpenApiInfo
-    {
-        Title = "Presentation",
-        Version = "1.0"
-    });
-});
+builder.Services.AddSwaggerGen();
+builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddProblemDetails();
 
-// DATABASE
-builder.Services.AddDbContext<InvoxaDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Postgres"))
-        .UseSnakeCaseNamingConvention());
+builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddApplication();
 
 var app = builder.Build();
 
@@ -28,8 +22,15 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
+app.UseExceptionHandler();
+
+
 app.MapControllers();
+
+app.UseHangfireDashboard("/hangfire");
 
 app.MapGet("/", () => Results.Redirect("/swagger/index.html"));
 
 app.Run();
+
+public partial class Program;

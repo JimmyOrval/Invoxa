@@ -1,0 +1,82 @@
+﻿using Domain.Entities;
+using Domain.Enums;
+using Domain.Exceptions;
+using Domain.Records;
+
+namespace UnitTests.Domain;
+
+public class DocumentTests
+{
+    private static Document NewDoc() => new(Guid.NewGuid(), DocumentType.Invoice, "documents/x.pdf");
+
+    private static Document ExtractedDoc()
+    {
+        var d = NewDoc();
+        d.StartExtraction();
+        d.ApplyExtractedFields(null, "INV-1", new DateOnly(2026, 9, 1), 100m, Currency.USD,
+            "PO-1", null, null, [new LineItemData("Widget", 2, 50m)]);
+        return d;
+    }
+
+    [Fact]
+    public void Extraction_never_verifies_the_document()
+        => Assert.Equal(DocumentStatus.Pending, ExtractedDoc().Status);
+
+    [Fact]
+    public void Cannot_verify_before_extraction_completes()
+        => Assert.Throws<BusinessRuleException>(() => NewDoc().Verify());
+
+    [Fact]
+    public void Cannot_verify_after_extraction_failed()
+    {
+        var d = NewDoc();
+        d.StartExtraction();
+        d.MarkExtractionFailed("rate limited");
+        Assert.Throws<BusinessRuleException>(d.Verify);
+    }
+
+    [Fact]
+    public void Verified_document_cannot_be_rejected_or_verified_again()
+    {
+        var d = ExtractedDoc();
+        d.Verify();
+        Assert.Throws<BusinessRuleException>(() => d.Reject("late"));
+        Assert.Throws<BusinessRuleException>(d.Verify);
+    }
+
+    [Fact]
+    public void Only_verified_documents_can_be_closed()
+    {
+        Assert.Throws<BusinessRuleException>(() => ExtractedDoc().Close());
+        var d = ExtractedDoc();
+        d.Verify();
+        d.Close();
+        Assert.Equal(DocumentStatus.Closed, d.Status);
+    }
+
+    [Fact]
+    public void Rejection_requires_a_reason_and_stores_it()
+    {
+        Assert.Throws<ArgumentException>(() => NewDoc().Reject("  "));
+        var d = NewDoc();
+        d.Reject("Not an invoice");
+        Assert.Equal("Not an invoice", d.RejectionReason);
+    }
+
+    [Fact]
+    public void Hangfire_retry_after_a_crash_does_not_duplicate_line_items()
+    {
+        var d = NewDoc();
+        // first attempt crashes mid-job, stuck in Processing
+        d.StartExtraction();
+        // retry is allowed        
+        d.StartExtraction();
+        d.ApplyExtractedFields(null, "INV-1", null, 100m, Currency.USD, null, null, null,
+            [new LineItemData("A", 1, 10m), new LineItemData("B", 1, 90m)]);
+        Assert.Equal(2, d.LineItems.Count);
+    }
+
+    [Fact]
+    public void Completed_extraction_cannot_be_rerun()
+        => Assert.Throws<BusinessRuleException>(() => ExtractedDoc().StartExtraction());
+}

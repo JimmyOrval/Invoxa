@@ -3,11 +3,11 @@
 public class LineItem
 {
     public Guid Id { get; private set; } = Guid.NewGuid();
-    public required Guid DocumentId { get; set; }
-    public virtual Document? Document { get; init; }
-    public string Description { get; set; }
-    public decimal Quantity { get; set; }
-    public decimal UnitPrice { get; set; }
+    public Guid DocumentId { get; init; }
+    public Document? Document { get; init; }
+    public string Description { get; private set; }
+    public decimal Quantity { get; private set; }
+    public decimal UnitPrice { get; private set; }
 
     internal LineItem(Guid documentId, string description, decimal quantity, decimal unitPrice)
     {
