@@ -3,6 +3,7 @@ using Application.Behaviors;
 using FluentValidation;
 using Hangfire;
 using Hangfire.PostgreSql;
+using Infrastructure.Ai;
 using Infrastructure.Jobs;
 using Infrastructure.Persistence;
 using Infrastructure.Repositories;
@@ -10,6 +11,7 @@ using Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Minio;
 
 namespace Infrastructure;
@@ -43,10 +45,29 @@ public static class DependencyInjection
             .UseSimpleAssemblyNameTypeSerializer()
             .UseRecommendedSerializerSettings()
             .UsePostgreSqlStorage(o => o.UseNpgsqlConnection(connectionString)));
-        services.AddHangfireServer();
 
+        services.AddOptions<GeminiOptions>()
+            .Bind(config.GetSection(GeminiOptions.SectionName))
+            .Validate(o => !string.IsNullOrWhiteSpace(o.ApiKey) && !string.IsNullOrWhiteSpace(o.Model),
+                "Gemini:ApiKey and Gemini:Model must be configured.")
+            .ValidateOnStart();            // missing config fails loudly at startup, not silently at 2 a.m.
+
+        services.AddHttpClient<IDocumentExtractor, GeminiDocumentExtractor>((sp, client) =>
+        {
+            var o = sp.GetRequiredService<IOptions<GeminiOptions>>().Value;
+            client.BaseAddress = new Uri(o.BaseUrl);
+            // vision calls can be slow
+            client.Timeout = TimeSpan.FromSeconds(120);
+            // header, so it never lands in logged URLs
+            client.DefaultRequestHeaders.Add("x-goog-api-key", o.ApiKey);
+        });
+
+        services.AddScoped<IVendorRepository, VendorRepository>();
         services.AddScoped<IExtractionJobScheduler, HangfireExtractionJobScheduler>();
-        services.AddScoped<IExtractionJob, LoggingExtractionJob>();
+        // replaces LoggingExtractionJob
+        services.AddScoped<IExtractionJob, ExtractionJob>();
+        // one AI call at a time: paces free-tier quota
+        services.AddHangfireServer(o => o.WorkerCount = 1);
 
         return services;
     }

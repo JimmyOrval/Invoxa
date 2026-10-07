@@ -45,6 +45,12 @@ public class Document
     private readonly List<LineItem> _lineItems = [];
     public IReadOnlyCollection<LineItem> LineItems => _lineItems.AsReadOnly();
     
+    public readonly record struct FieldConfidence(string FieldName, string? AiValue, double Confidence);
+    
+    private readonly List<ExtractedFieldReview> _fieldReviews = [];
+    public IReadOnlyCollection<ExtractedFieldReview> FieldReviews => _fieldReviews.AsReadOnly();
+
+    
     public Document(Guid id, DocumentType type, string fileKey)
     {
         if (string.IsNullOrWhiteSpace(fileKey))
@@ -80,7 +86,8 @@ public class Document
         decimal? totalAmount, Currency? currency,
         string? upstreamReferenceNumber, string? checkNumber,
         Dictionary<string, string>? extraFields,
-        IEnumerable<LineItemData>? lineItems)
+        IEnumerable<LineItemData>? lineItems,
+        IEnumerable<FieldConfidence>? fieldConfidences = null)
     {
         if (Status != DocumentStatus.Pending)
             throw new BusinessRuleException(
@@ -107,6 +114,10 @@ public class Document
                 lineItem.Quantity,
                 lineItem.UnitPrice));
         }
+        
+        _fieldReviews.Clear();
+        foreach (var f in fieldConfidences ?? [])
+            _fieldReviews.Add(new ExtractedFieldReview(Id, f.FieldName, f.AiValue, f.Confidence));
         
         ExtractionStatus = ExtractionStatus.Completed;
     }
@@ -136,5 +147,19 @@ public class Document
         if (Status != DocumentStatus.Verified)
             throw new BusinessRuleException("Only a Verified document can be closed.");
         Status = DocumentStatus.Closed;
+    }
+    
+    // if AI says the type is not what we selected
+    public void RejectFromExtraction(string reason)
+    {
+        if (string.IsNullOrWhiteSpace(reason))
+            throw new ArgumentException("A rejection needs a reason.", nameof(reason));
+        if (Status != DocumentStatus.Pending || ExtractionStatus != ExtractionStatus.Processing)
+            throw new BusinessRuleException("Only a document being extracted can be rejected by extraction.");
+
+        Status = DocumentStatus.Rejected;
+        RejectionReason = reason;
+        // extraction did finish, its answer was "no"
+        ExtractionStatus = ExtractionStatus.Completed;
     }
 }

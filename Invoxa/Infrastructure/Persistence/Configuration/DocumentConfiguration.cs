@@ -50,5 +50,9 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.Navigation(d => d.LineItems).UsePropertyAccessMode(PropertyAccessMode.Field);
+        
+        builder.HasMany(d => d.FieldReviews).WithOne()
+            .HasForeignKey(r => r.DocumentId).OnDelete(DeleteBehavior.Cascade);
+        builder.Navigation(d => d.FieldReviews).UsePropertyAccessMode(PropertyAccessMode.Field);
     }
 }

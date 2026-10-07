@@ -1,6 +1,7 @@
 ﻿using Application.Abstractions;
 using Domain.Entities;
 using Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
@@ -14,5 +15,15 @@ public class DocumentRepository(InvoxaDbContext db) : IDocumentRepository
     public async Task SaveChangesAsync(CancellationToken ct)
     {
         await db.SaveChangesAsync(ct);
+    }
+
+    public Task<Document?> GetForExtractionAsync(
+        Guid id, CancellationToken ct)
+    {
+        return db.Documents.Include(d
+                => d.LineItems)
+            .Include(d => d.FieldReviews)
+            .AsSplitQuery()
+            .FirstOrDefaultAsync(d => d.Id == id, ct);
     }
 }

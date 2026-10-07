@@ -112,6 +112,45 @@ namespace Infrastructure.Migrations
                     b.ToTable("document", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.ExtractedFieldReview", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AiValue")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("ai_value");
+
+                    b.Property<double>("Confidence")
+                        .HasColumnType("double precision")
+                        .HasColumnName("confidence");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("FieldName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
+                        .HasColumnName("field_name");
+
+                    b.Property<bool>("WasCorrected")
+                        .HasColumnType("boolean")
+                        .HasColumnName("was_corrected");
+
+                    b.HasKey("Id")
+                        .HasName("pk_extracted_field_review");
+
+                    b.HasIndex("DocumentId", "FieldName")
+                        .IsUnique()
+                        .HasDatabaseName("ix_extracted_field_review_document_id_field_name");
+
+                    b.ToTable("extracted_field_review", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.LineItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -184,6 +223,16 @@ namespace Infrastructure.Migrations
                     b.Navigation("Vendor");
                 });
 
+            modelBuilder.Entity("Domain.Entities.ExtractedFieldReview", b =>
+                {
+                    b.HasOne("Domain.Entities.Document", null)
+                        .WithMany("FieldReviews")
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_extracted_field_review_documents_document_id");
+                });
+
             modelBuilder.Entity("Domain.Entities.LineItem", b =>
                 {
                     b.HasOne("Domain.Entities.Document", "Document")
@@ -198,6 +247,8 @@ namespace Infrastructure.Migrations
 
             modelBuilder.Entity("Domain.Entities.Document", b =>
                 {
+                    b.Navigation("FieldReviews");
+
                     b.Navigation("LineItems");
                 });
 #pragma warning restore 612, 618

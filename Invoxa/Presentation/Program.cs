@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Application;
 using Hangfire;
 using Infrastructure;
@@ -5,7 +6,8 @@ using Presentation.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers();
+builder.Services.AddControllers()
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));;
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();

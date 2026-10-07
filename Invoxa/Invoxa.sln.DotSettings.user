@@ -8,6 +8,8 @@
     &lt;TestId&gt;xUnit::94883602-E65F-4F39-AF4F-32F1AD62A93C::net8.0::UnitTests.Application.UploadDocumentValidatorTests&lt;/TestId&gt;&#xD;
     &lt;TestId&gt;xUnit::94883602-E65F-4F39-AF4F-32F1AD62A93C::net8.0::UnitTests.Application.UploadDocumentHandlerTests&lt;/TestId&gt;&#xD;
     &lt;TestId&gt;xUnit::5246CFD8-1134-4085-AC15-C5C5FFC970A6::net8.0::IntegrationTests.UploadEndpointTests&lt;/TestId&gt;&#xD;
+    &lt;TestId&gt;xUnit::94883602-E65F-4F39-AF4F-32F1AD62A93C::net8.0::UnitTests.Application.ExtractionValueParsersTests&lt;/TestId&gt;&#xD;
+    &lt;TestId&gt;xUnit::94883602-E65F-4F39-AF4F-32F1AD62A93C::net8.0::UnitTests.Application.ExtractDocumentHandlerTests&lt;/TestId&gt;&#xD;
   &lt;/TestAncestor&gt;&#xD;
 &lt;/SessionState&gt;</s:String>
 	<s:String x:Key="/Default/Environment/UnitTesting/UnitTestSessionStore/Sessions/=58c56b00_002Df81e_002D48fd_002Da74f_002Dc8e84271fcf4/@EntryIndexedValue">&lt;SessionState ContinuousTestingMode="0" Name="Continuous Testing" xmlns="urn:schemas-jetbrains-com:jetbrains-ut-session"&gt;&#xD;

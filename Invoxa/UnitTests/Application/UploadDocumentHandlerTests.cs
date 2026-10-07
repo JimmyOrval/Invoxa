@@ -21,6 +21,13 @@ public class UploadDocumentHandlerTests
         {
             public Task<string> UploadAsync(Guid id, string ext, string ct, Stream s, CancellationToken t)
             { f.Calls.Add("store"); return Task.FromResult($"documents/{id}{ext}"); }
+            
+            public Task<byte[]> DownloadAsync(
+                string fileKey,
+                CancellationToken ct)
+            {
+                return Task.FromResult(Array.Empty<byte>());
+            }
         }
         private sealed class FakeRepo(Fakes f) : IDocumentRepository
         {
@@ -29,6 +36,12 @@ public class UploadDocumentHandlerTests
             {
                 f.Calls.Add("save");
                 return f.FailSave ? throw new InvalidOperationException("db down") : Task.CompletedTask;
+            }
+            public Task<Document?> GetForExtractionAsync(
+                Guid id,
+                CancellationToken t)
+            {
+                return Task.FromResult<Document?>(null);
             }
         }
         private sealed class FakeScheduler(Fakes f) : IExtractionJobScheduler

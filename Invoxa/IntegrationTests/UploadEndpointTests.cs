@@ -56,11 +56,20 @@ public class UploadEndpointTests(WebApplicationFactory<Program> factory)
     {
         public Task<string> UploadAsync(Guid id, string ext, string ct, Stream s, CancellationToken t)
             => Task.FromResult($"documents/{id}{ext}");
+        
+        public Task<byte[]> DownloadAsync(
+            string fileKey,
+            CancellationToken ct)
+            => Task.FromResult(Array.Empty<byte>());
     }
     private sealed class StubRepo : IDocumentRepository
     {
         public Task AddAsync(Document d, CancellationToken t) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken t) => Task.CompletedTask;
+        public Task<Document?> GetForExtractionAsync(
+            Guid id,
+            CancellationToken t)
+            => Task.FromResult<Document?>(null);
     }
     private sealed class StubScheduler : IExtractionJobScheduler
     {
