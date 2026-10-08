@@ -1,0 +1,34 @@
+﻿using Domain.Enums;
+
+namespace Application.Features.Documents.Queries.GetDocument;
+
+public sealed record DocumentDetailDto(
+    Guid Id,
+    DocumentType Type,
+    DocumentStatus Status,
+    ExtractionStatus ExtractionStatus,
+    string? ExtractionError,
+    string? RejectionReason,
+    ImageQuality? ImageQuality,
+    DateTimeOffset CreatedAt,
+    VendorDto? Vendor,
+    string? DocumentNumber,
+    DateOnly? IssueDate,
+    decimal? TotalAmount,
+    Currency? Currency,
+    string? UpstreamReferenceNumber,
+    string? CheckNumber,
+    IReadOnlyDictionary<string, string> ExtraFields,
+    IReadOnlyList<LineItemDto> LineItems,
+    IReadOnlyList<FieldReviewDto> FieldReviews);
+ 
+public sealed record VendorDto(Guid Id, string Name, string? TaxId);
+ 
+public sealed record LineItemDto(string Description, decimal Quantity, decimal UnitPrice);
+ 
+public sealed record FieldReviewDto(
+    string FieldName,
+    string? AiValue,
+    double Confidence,
+    FieldSource Source,
+    bool WasCorrected);

@@ -45,8 +45,10 @@ public class ExtractDocumentCommandHandler(
                         await ResolveVendorAsync(ex, ct),
                         ex.DocumentNumber.Value, ex.IssueDate.Value, ex.TotalAmount.Value, ex.Currency.Value,
                         ex.UpstreamReferenceNumber.Value, ex.CheckNumber.Value, ex.ExtraFields,
-                        ex.LineItems.Select(l => new LineItemData(l.Description, l.Quantity, l.UnitPrice)),
-                        Confidences(ex));
+                        ex.LineItems.Select(l =>
+                            new LineItemData(l.Description,l.Quantity, l.UnitPrice)),
+                        Confidences(ex),
+                        ex.ImageQuality);
                     break;
             }
             await documents.SaveChangesAsync(ct);
@@ -84,14 +86,22 @@ public class ExtractDocumentCommandHandler(
 
     private static IEnumerable<Document.FieldConfidence> Confidences(ExtractedDocument e) =>
     [
-        new("Vendor", e.VendorName.Value, e.VendorName.Confidence),
-        new("VendorTaxId", e.VendorTaxId.Value, e.VendorTaxId.Confidence),
-        new("DocumentNumber", e.DocumentNumber.Value, e.DocumentNumber.Confidence),
-        new("IssueDate", e.IssueDate.Value?.ToString("yyyy-MM-dd"), e.IssueDate.Confidence),
-        new("TotalAmount", e.TotalAmount.Value?.ToString(CultureInfo.InvariantCulture), e.TotalAmount.Confidence),
-        new("Currency", e.Currency.Value?.ToString(), e.Currency.Confidence),
-        new("UpstreamReferenceNumber", e.UpstreamReferenceNumber.Value, e.UpstreamReferenceNumber.Confidence),
-        new("CheckNumber", e.CheckNumber.Value, e.CheckNumber.Confidence)
+        new("Vendor",
+            e.VendorName.Value, e.VendorName.Confidence, e.VendorName.Source),
+        new("VendorTaxId",
+            e.VendorTaxId.Value, e.VendorTaxId.Confidence, e.VendorTaxId.Source),
+        new("DocumentNumber",
+            e.DocumentNumber.Value, e.DocumentNumber.Confidence, e.DocumentNumber.Source),
+        new("IssueDate",
+            e.IssueDate.Value?.ToString("yyyy-MM-dd"),e.IssueDate.Confidence, e.IssueDate.Source),
+        new("TotalAmount",
+            e.TotalAmount.Value?.ToString(CultureInfo.InvariantCulture), e.TotalAmount.Confidence, e.TotalAmount.Source),
+        new("Currency",
+            e.Currency.Value?.ToString(), e.Currency.Confidence, e.Currency.Source),
+        new("UpstreamReferenceNumber",
+            e.UpstreamReferenceNumber.Value, e.UpstreamReferenceNumber.Confidence, e.UpstreamReferenceNumber.Source),
+        new("CheckNumber",
+            e.CheckNumber.Value, e.CheckNumber.Confidence, e.CheckNumber.Source)
     ];
 
     private static string MimeTypeOf(string key) => Path.GetExtension(key).ToLowerInvariant() switch

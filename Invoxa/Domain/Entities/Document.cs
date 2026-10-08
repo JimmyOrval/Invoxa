@@ -45,11 +45,16 @@ public class Document
     private readonly List<LineItem> _lineItems = [];
     public IReadOnlyCollection<LineItem> LineItems => _lineItems.AsReadOnly();
     
-    public readonly record struct FieldConfidence(string FieldName, string? AiValue, double Confidence);
+    public ImageQuality? ImageQuality { get; private set; }
+    
+    public readonly record struct FieldConfidence(
+        string FieldName,
+        string? AiValue,
+        double Confidence,
+        FieldSource Source);
     
     private readonly List<ExtractedFieldReview> _fieldReviews = [];
     public IReadOnlyCollection<ExtractedFieldReview> FieldReviews => _fieldReviews.AsReadOnly();
-
     
     public Document(Guid id, DocumentType type, string fileKey)
     {
@@ -87,7 +92,8 @@ public class Document
         string? upstreamReferenceNumber, string? checkNumber,
         Dictionary<string, string>? extraFields,
         IEnumerable<LineItemData>? lineItems,
-        IEnumerable<FieldConfidence>? fieldConfidences = null)
+        IEnumerable<FieldConfidence>? fieldConfidences = null,
+        ImageQuality? imageQuality = null)
     {
         if (Status != DocumentStatus.Pending)
             throw new BusinessRuleException(
@@ -106,10 +112,15 @@ public class Document
         ExtraFields = extraFields ?? new Dictionary<string, string>();
 
         _lineItems.Clear();
+
+        ImageQuality = imageQuality;
+
+        var position = 0;
         foreach (var lineItem in lineItems ?? [])
         {
             _lineItems.Add(new LineItem(
                 Id,
+                position++,
                 lineItem.Description,
                 lineItem.Quantity,
                 lineItem.UnitPrice));
@@ -117,7 +128,7 @@ public class Document
         
         _fieldReviews.Clear();
         foreach (var f in fieldConfidences ?? [])
-            _fieldReviews.Add(new ExtractedFieldReview(Id, f.FieldName, f.AiValue, f.Confidence));
+            _fieldReviews.Add(new ExtractedFieldReview(Id, f.FieldName, f.AiValue, f.Confidence, f.Source));
         
         ExtractionStatus = ExtractionStatus.Completed;
     }

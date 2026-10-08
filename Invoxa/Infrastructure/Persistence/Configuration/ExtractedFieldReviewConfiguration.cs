@@ -13,6 +13,7 @@ public class ExtractedFieldReviewConfiguration : IEntityTypeConfiguration<Extrac
         b.Property(r => r.Id).ValueGeneratedNever();
         b.Property(r => r.FieldName).IsRequired().HasMaxLength(50);
         b.Property(r => r.AiValue).HasMaxLength(500);
+        b.Property(r => r.Source).IsRequired().HasConversion<string>().HasMaxLength(20);
         // one review row per field
         b.HasIndex(r => new { r.DocumentId, r.FieldName }).IsUnique();
     }

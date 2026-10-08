@@ -102,14 +102,14 @@ public sealed class GeminiDocumentExtractor(
     private static ExtractionOutcome Map(GeminiWire.Payload p)
     {
         if (!p.MatchesExpectedType)
-            return new WrongDocumentType(Text(p.MismatchReason, 1, 500).Value
+            return new WrongDocumentType(Clean(p.MismatchReason, 500)
                                          ?? "The document does not match the selected type.");
 
         var lines = new List<ExtractedLine>();
         var skipped = 0;
         foreach (var l in p.LineItems ?? [])
         {
-            var desc = Text(l.Description, 1, 500).Value;
+            var desc = Clean(l.Description, 500);
             if (desc is null || Money(l.Quantity) is not { } qty || Money(l.UnitPrice) is not { } price)
             { skipped++; continue; }
             lines.Add(new ExtractedLine(desc, qty, price));
@@ -117,19 +117,19 @@ public sealed class GeminiDocumentExtractor(
 
         var extras = new Dictionary<string, string>();
         foreach (var e in (p.ExtraFields ?? []).Take(50))
-            if (Text(e.Label, 1, 100).Value is { } label && Text(e.Value, 1, 500).Value is { } value)
+            if (Clean(e.Label, 100) is { } label && Clean(e.Value, 500) is { } value)
                 extras.TryAdd(label, value);
-        if (skipped > 0) extras["Skipped line items"] = skipped.ToString();   // make the gap visible to a reviewer
+        if (skipped > 0) extras["Skipped line items"] = skipped.ToString();
 
         return new ExtractedDocument(
-            Text(p.VendorName?.Value, p.VendorName?.Confidence, 200),
-            Text(p.VendorTaxId?.Value, p.VendorTaxId?.Confidence, 100),
-            Text(p.DocumentNumber?.Value, p.DocumentNumber?.Confidence, 100),
-            Date(p.IssueDate?.Value, p.IssueDate?.Confidence),
-            Amount(p.TotalAmount?.Value, p.TotalAmount?.Confidence),
-            CurrencyOf(p.Currency?.Value, p.Currency?.Confidence),
-            Text(p.UpstreamReferenceNumber?.Value, p.UpstreamReferenceNumber?.Confidence, 100),
-            Text(p.CheckNumber?.Value, p.CheckNumber?.Confidence, 100),
-            lines, extras);
+            Text(p.VendorName?.Value, p.VendorName?.Confidence, p.VendorName?.Source, 200),
+            Text(p.VendorTaxId?.Value, p.VendorTaxId?.Confidence, p.VendorTaxId?.Source, 100),
+            Text(p.DocumentNumber?.Value, p.DocumentNumber?.Confidence, p.DocumentNumber?.Source, 100),
+            Date(p.IssueDate?.Value, p.IssueDate?.Confidence, p.IssueDate?.Source),
+            Amount(p.TotalAmount?.Value, p.TotalAmount?.Confidence, p.TotalAmount?.Source),
+            CurrencyOf(p.Currency?.Value, p.Currency?.Confidence, p.Currency?.Source),
+            Text(p.UpstreamReferenceNumber?.Value, p.UpstreamReferenceNumber?.Confidence, p.UpstreamReferenceNumber?.Source, 100),
+            Text(p.CheckNumber?.Value, p.CheckNumber?.Confidence, p.CheckNumber?.Source, 100),
+            lines, extras, ImageQualityOf(p.ImageQuality));
     }
 }

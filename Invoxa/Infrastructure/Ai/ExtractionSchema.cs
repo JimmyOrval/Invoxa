@@ -15,9 +15,10 @@ internal static class ExtractionSchema
         ["properties"] = new Dictionary<string, object>
         {
             ["value"] = Prop(valueType, nullable: true),
-            ["confidence"] = Prop("NUMBER")
+            ["confidence"] = Prop("NUMBER"),
+            ["source"] = StringEnum("PRINTED", "HANDWRITTEN", "NOT_PRESENT")
         },
-        ["required"] = new[] { "value", "confidence" }
+        ["required"] = new[] { "value", "confidence", "source" }
     };
 
     private static Dictionary<string, object> ArrayOf(Dictionary<string, object> props, params string[] required) => new()
@@ -52,12 +53,20 @@ internal static class ExtractionSchema
             ["extra_fields"] = ArrayOf(new Dictionary<string, object>
             {
                 ["label"] = Prop("STRING"), ["value"] = Prop("STRING", true)
-            }, "label", "value")
+            }, "label", "value"),
+            ["image_quality"] = StringEnum("CLEAR", "DEGRADED", "POOR")
         },
         ["required"] = new[]
         {
             "matches_expected_type", "vendor_name", "vendor_tax_id", "document_number", "issue_date",
-            "total_amount", "currency", "upstream_reference_number", "check_number", "line_items", "extra_fields"
+            "total_amount", "currency", "upstream_reference_number", "check_number", "line_items",
+            "extra_fields", "image_quality"
         }
+    };
+    
+    private static Dictionary<string, object> StringEnum(params string[] values) => new()
+    {
+        ["type"] = "STRING",
+        ["enum"] = values
     };
 }

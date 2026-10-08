@@ -6,6 +6,7 @@ using Hangfire.PostgreSql;
 using Infrastructure.Ai;
 using Infrastructure.Jobs;
 using Infrastructure.Persistence;
+using Infrastructure.Queries;
 using Infrastructure.Repositories;
 using Infrastructure.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -68,6 +69,8 @@ public static class DependencyInjection
         services.AddScoped<IExtractionJob, ExtractionJob>();
         // one AI call at a time: paces free-tier quota
         services.AddHangfireServer(o => o.WorkerCount = 1);
+        
+        services.AddScoped<IDocumentQueries, DocumentQueries>();
 
         return services;
     }

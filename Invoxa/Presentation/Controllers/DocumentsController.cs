@@ -1,4 +1,7 @@
-﻿using Application.Features.Documents.Commands.UploadDocument;
+﻿using Application.Common;
+using Application.Features.Documents.Commands.UploadDocument;
+using Application.Features.Documents.Queries.GetDocument;
+using Application.Features.Documents.Queries.ListDocuments;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -27,4 +30,14 @@ public class DocumentsController(ISender sender) : ControllerBase
 
         return Accepted(new { documentId = result.DocumentId });
     }
+    
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<DocumentDetailDto>> Get(Guid id, CancellationToken ct)
+        => Ok(await sender.Send(new GetDocumentQuery(id), ct));
+
+    [HttpGet]
+    public async Task<ActionResult<PagedResult<DocumentListItemDto>>> List(
+        [FromQuery] DocumentStatus? status, [FromQuery] DocumentType? type,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(await sender.Send(new ListDocumentsQuery(status, type, page, pageSize), ct));
 }

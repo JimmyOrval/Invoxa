@@ -29,13 +29,17 @@ public class ExtractDocumentHandlerTests
     private ExtractDocumentCommandHandler Handler() =>
         new(_docs, _vendors, _storage, _extractor, NullLogger<ExtractDocumentCommandHandler>.Instance);
 
-    private static ExtractedField<T> F<T>(T v, double c = 0.9) => new(v, c);
+    private static ExtractedField<T> F<T>(T v, double c = 0.9) => new(v, c, FieldSource.Printed);
 
     private static ExtractedDocument Extracted() => new(
-        F<string?>("ACME SARL"), F<string?>(null), F<string?>("INV-7"),
-        F<DateOnly?>(new DateOnly(2026, 9, 1)), F<decimal?>(120m), F<Currency?>(Currency.USD),
+        F<string?>("ACME SARL"), 
+        F<string?>(null), 
+        new ExtractedField<string?>("INV-7", 0.9, FieldSource.Handwritten),
+        F<DateOnly?>(new DateOnly(2026, 9, 1)), 
+        F<decimal?>(120m), F<Currency?>(Currency.USD),
         F<string?>("PO-3"), F<string?>(null),
-        [new ExtractedLine("Widget", 2, 60m)], new Dictionary<string, string>());
+        [new ExtractedLine("Widget", 2, 60m)], 
+        new Dictionary<string, string>(), ImageQuality.Degraded);
 
     private void ExtractorReturns(ExtractionOutcome o) =>
         _extractor.ExtractAsync(Arg.Any<DocumentType>(), Arg.Any<byte[]>(), Arg.Any<string>(),
@@ -55,7 +59,11 @@ public class ExtractDocumentHandlerTests
         Assert.Equal(ExtractionStatus.Completed, _doc.ExtractionStatus);
         Assert.Equal("INV-7", _doc.DocumentNumber);
         Assert.Single(_doc.LineItems);
-        Assert.Equal(8, _doc.FieldReviews.Count);                   // originals retained for Phase 2 review
+        Assert.Equal(8, _doc.FieldReviews.Count);
+        Assert.Equal(ImageQuality.Degraded, _doc.ImageQuality);
+        Assert.Equal(FieldSource.Handwritten,
+            _doc.FieldReviews.Single(r => r.FieldName == "DocumentNumber").Source);
+        // originals retained for Phase 2 review
         await _vendors.Received(1).AddAsync(Arg.Any<Vendor>(), Arg.Any<CancellationToken>());
     }
 

@@ -8,10 +8,12 @@ public class LineItem
     public string Description { get; private set; }
     public decimal Quantity { get; private set; }
     public decimal UnitPrice { get; private set; }
+    public int Position { get; private set; }
 
-    internal LineItem(Guid documentId, string description, decimal quantity, decimal unitPrice)
+    internal LineItem(Guid documentId, int position, string description, decimal quantity, decimal unitPrice)
     {
         DocumentId = documentId;
+        Position = position;
         Description = description;
         Quantity = quantity;
         UnitPrice = unitPrice;
