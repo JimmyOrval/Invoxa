@@ -71,4 +71,28 @@ public class ExtractionValueParsers
         "POOR" => ImageQuality.Poor,
         _ => ImageQuality.Degraded
     };
+    
+    public static DocumentType? DetectedTypeOf(string? raw) => raw?.Trim().ToUpperInvariant() switch
+    {
+        "INVOICE" => DocumentType.Invoice,
+        "PURCHASE_ORDER" => DocumentType.PurchaseOrder,
+        "PAYMENT_VOUCHER" => DocumentType.PaymentVoucher,
+        "BANK_RECORD" => DocumentType.BankStatement,
+        // OTHER, missing or unknown never passes
+        _ => null
+    };
+
+    private static string Label(DocumentType t) => t switch
+    {
+        DocumentType.Invoice => "invoice",
+        DocumentType.PurchaseOrder => "purchase order",
+        DocumentType.PaymentVoucher => "payment voucher",
+        _ => "bank record"
+    };
+
+    // null means the detected type agrees with the selected one
+    public static string? TypeMismatchReason(DocumentType selected, DocumentType? detected) =>
+        detected == selected ? null
+        : detected is { } d ? $"This looks like a {Label(d)}, but it was uploaded as a {Label(selected)}."
+        : "This does not look like an invoice, purchase order, payment voucher or bank record.";
 }

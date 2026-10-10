@@ -56,6 +56,8 @@ public class Document
     private readonly List<ExtractedFieldReview> _fieldReviews = [];
     public IReadOnlyCollection<ExtractedFieldReview> FieldReviews => _fieldReviews.AsReadOnly();
     
+    public bool SupportsLineItems => Type is DocumentType.Invoice or DocumentType.PurchaseOrder;
+    
     public Document(Guid id, DocumentType type, string fileKey)
     {
         if (string.IsNullOrWhiteSpace(fileKey))
@@ -115,17 +117,20 @@ public class Document
 
         ImageQuality = imageQuality;
 
-        var position = 0;
-        foreach (var lineItem in lineItems ?? [])
+        if (SupportsLineItems)
         {
-            _lineItems.Add(new LineItem(
-                Id,
-                position++,
-                lineItem.Description,
-                lineItem.Quantity,
-                lineItem.UnitPrice));
+            var position = 0;
+            foreach (var lineItem in lineItems ?? [])
+            {
+                _lineItems.Add(new LineItem(
+                    Id,
+                    position++,
+                    lineItem.Description,
+                    lineItem.Quantity,
+                    lineItem.UnitPrice));
+            }
         }
-        
+
         _fieldReviews.Clear();
         foreach (var f in fieldConfidences ?? [])
             _fieldReviews.Add(new ExtractedFieldReview(Id, f.FieldName, f.AiValue, f.Confidence, f.Source));

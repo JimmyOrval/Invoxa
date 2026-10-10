@@ -78,7 +78,12 @@ public class ExtractDocumentCommandHandler(
         if (name is null) return null;
 
         var vendor = await vendors.FindAsync(ex.VendorTaxId.Value, name, ct);
-        if (vendor is not null) return vendor.Id;
+        if (vendor is not null)
+        {
+            if (vendor.TaxId is null && ex.VendorTaxId.Value is { } taxId)
+                vendor.TaxId = taxId;
+            return vendor.Id;
+        }
         vendor = new Vendor { Name = name, TaxId = ex.VendorTaxId.Value };
         await vendors.AddAsync(vendor, ct);   // same scoped DbContext: saved with the document
         return vendor.Id;

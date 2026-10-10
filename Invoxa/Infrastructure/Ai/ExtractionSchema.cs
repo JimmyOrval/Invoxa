@@ -35,8 +35,8 @@ internal static class ExtractionSchema
         ["type"] = "OBJECT",
         ["properties"] = new Dictionary<string, object>
         {
-            ["matches_expected_type"] = Prop("BOOLEAN"),
-            ["mismatch_reason"] = Prop("STRING", nullable: true),
+            ["detected_type"] = StringEnum("INVOICE", "PURCHASE_ORDER", "PAYMENT_VOUCHER", "BANK_RECORD", "OTHER"),
+            ["unsupported_reason"] = Prop("STRING", nullable: true),
             ["vendor_name"] = Field("STRING"),
             ["vendor_tax_id"] = Field("STRING"),
             ["document_number"] = Field("STRING"),
@@ -58,7 +58,7 @@ internal static class ExtractionSchema
         },
         ["required"] = new[]
         {
-            "matches_expected_type", "vendor_name", "vendor_tax_id", "document_number", "issue_date",
+            "detected_type", "vendor_name", "vendor_tax_id", "document_number", "issue_date",
             "total_amount", "currency", "upstream_reference_number", "check_number", "line_items",
             "extra_fields", "image_quality"
         }

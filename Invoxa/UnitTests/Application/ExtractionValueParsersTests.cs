@@ -62,4 +62,24 @@ public class ExtractionValueParsersTests
     [InlineData("banana", ImageQuality.Degraded)]
     public void Image_quality_unknown_never_counts_as_clear(string? raw, ImageQuality expected)
         => Assert.Equal(expected, ExtractionValueParsers.ImageQualityOf(raw));
+    
+    [Theory]
+    [InlineData(DocumentType.Invoice, "INVOICE", true)]
+    [InlineData(DocumentType.BankStatement, "BANK_RECORD", true)]
+    // the case that slipped through
+    [InlineData(DocumentType.BankStatement, "PAYMENT_VOUCHER", false)]
+    [InlineData(DocumentType.Invoice, "OTHER", false)]
+    // missing/unknown never passes
+    [InlineData(DocumentType.Invoice, null, false)]
+    public void Type_check_is_decided_in_code_and_unknown_never_passes(
+        DocumentType selected, string? detected, bool accepted)
+        => Assert.Equal(accepted, ExtractionValueParsers.TypeMismatchReason(
+            selected, ExtractionValueParsers.DetectedTypeOf(detected)) is null);
+
+    [Fact]
+    public void Mismatch_reason_names_both_types()
+        => Assert.Equal("This looks like a payment voucher, but it was uploaded as a bank record.",
+            ExtractionValueParsers.TypeMismatchReason(
+                DocumentType.BankStatement,
+                DocumentType.PaymentVoucher));
 }

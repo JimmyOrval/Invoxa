@@ -14,7 +14,7 @@ public static class GeminiWire
     public sealed record Line(string? Description, decimal? Quantity, decimal? UnitPrice);
     public sealed record Extra(string? Label, string? Value);
     public sealed record Payload(
-        bool MatchesExpectedType, string? MismatchReason,
+        string? DetectedType, string? UnsupportedReason,
         Field<string?>? VendorName, Field<string?>? VendorTaxId, Field<string?>? DocumentNumber,
         Field<string?>? IssueDate, Field<decimal?>? TotalAmount, Field<string?>? Currency,
         Field<string?>? UpstreamReferenceNumber, Field<string?>? CheckNumber,

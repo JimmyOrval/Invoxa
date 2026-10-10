@@ -79,4 +79,18 @@ public class DocumentTests
     [Fact]
     public void Completed_extraction_cannot_be_rerun()
         => Assert.Throws<BusinessRuleException>(() => ExtractedDoc().StartExtraction());
+    
+    [Theory]
+    [InlineData(DocumentType.Invoice, 1)]
+    [InlineData(DocumentType.PurchaseOrder, 1)]
+    [InlineData(DocumentType.PaymentVoucher, 0)]
+    [InlineData(DocumentType.BankStatement, 0)]
+    public void Line_items_are_kept_only_for_invoices_and_purchase_orders(DocumentType type, int expected)
+    {
+        var d = new Document(Guid.NewGuid(), type, "documents/x.pdf");
+        d.StartExtraction();
+        d.ApplyExtractedFields(null, "N-1", null, 10m, Currency.USD, null, null, null,
+            [new LineItemData("Widget", 1, 10m)]);
+        Assert.Equal(expected, d.LineItems.Count);
+    }
 }

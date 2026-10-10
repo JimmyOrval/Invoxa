@@ -90,7 +90,7 @@ public sealed class GeminiDocumentExtractor(
             {
                 var payload = JsonSerializer.Deserialize<GeminiWire.Payload>(text, PayloadJson)
                     ?? throw new JsonException("Empty payload.");
-                return Map(payload);
+                return Map(payload, type);
             }
             catch (JsonException ex)
             {
@@ -99,11 +99,12 @@ public sealed class GeminiDocumentExtractor(
         }
     }
     
-    private static ExtractionOutcome Map(GeminiWire.Payload p)
+    private static ExtractionOutcome Map(GeminiWire.Payload p, DocumentType selected)
     {
-        if (!p.MatchesExpectedType)
-            return new WrongDocumentType(Clean(p.MismatchReason, 500)
-                                         ?? "The document does not match the selected type.");
+        if (TypeMismatchReason(selected, DetectedTypeOf(p.DetectedType)) is { } mismatch)
+            return new WrongDocumentType(mismatch);
+        if (Clean(p.UnsupportedReason, 500) is { } unsupported)
+            return new WrongDocumentType(unsupported);
 
         var lines = new List<ExtractedLine>();
         var skipped = 0;
