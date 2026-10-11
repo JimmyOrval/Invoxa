@@ -92,4 +92,13 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
  
         return new PagedResult<DocumentListItemDto>(items, total, page, pageSize);
     }
+
+    public async Task<string?> GetFileKeyAsync(Guid id, CancellationToken ct)
+    {
+        return await db.Documents
+            .AsNoTracking()
+            .Where(d => d.Id == id)
+            .Select(d => d.FileKey)
+            .FirstOrDefaultAsync(ct);
+    }
 }

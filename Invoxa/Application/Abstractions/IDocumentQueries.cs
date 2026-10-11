@@ -15,4 +15,6 @@ public interface IDocumentQueries
         int page,
         int pageSize,
         CancellationToken ct);
+    
+    Task<string?> GetFileKeyAsync(Guid id, CancellationToken ct);
 }

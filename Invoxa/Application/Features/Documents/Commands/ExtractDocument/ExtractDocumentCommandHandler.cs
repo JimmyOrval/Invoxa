@@ -1,5 +1,6 @@
 ﻿using System.Globalization;
 using Application.Abstractions;
+using Application.Common;
 using Application.Exceptions;
 using Application.Extraction;
 using Domain.Entities;
@@ -33,7 +34,7 @@ public class ExtractDocumentCommandHandler(
         try
         {
             var bytes = await storage.DownloadAsync(doc.FileKey, ct);
-            var outcome = await extractor.ExtractAsync(doc.Type, bytes, MimeTypeOf(doc.FileKey), ct);
+            var outcome = await extractor.ExtractAsync(doc.Type, bytes, MimeTypes.FromFileKey(doc.FileKey), ct);
 
             switch (outcome)
             {
@@ -108,12 +109,4 @@ public class ExtractDocumentCommandHandler(
         new("CheckNumber",
             e.CheckNumber.Value, e.CheckNumber.Confidence, e.CheckNumber.Source)
     ];
-
-    private static string MimeTypeOf(string key) => Path.GetExtension(key).ToLowerInvariant() switch
-    {
-        ".pdf" => "application/pdf",
-        ".png" => "image/png",
-        ".jpg" or ".jpeg" => "image/jpeg",
-        _ => throw new ExtractionException("Unsupported stored file type.", isTransient: false)
-    };
 }

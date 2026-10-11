@@ -75,4 +75,7 @@ public class UploadEndpointTests(WebApplicationFactory<Program> factory)
     {
         public void Enqueue(Guid id) { }
     }
+    
+    public Task<string?> GetFileKeyAsync(Guid id, CancellationToken ct) =>
+        Task.FromResult<string?>(null);
 }

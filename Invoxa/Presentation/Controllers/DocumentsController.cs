@@ -1,6 +1,7 @@
 ﻿using Application.Common;
 using Application.Features.Documents.Commands.UploadDocument;
 using Application.Features.Documents.Queries.GetDocument;
+using Application.Features.Documents.Queries.GetDocumentFile;
 using Application.Features.Documents.Queries.ListDocuments;
 using Domain.Enums;
 using MediatR;
@@ -40,4 +41,18 @@ public class DocumentsController(ISender sender) : ControllerBase
         [FromQuery] DocumentStatus? status, [FromQuery] DocumentType? type,
         [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
         => Ok(await sender.Send(new ListDocumentsQuery(status, type, page, pageSize), ct));
+    
+    [HttpGet("{id:guid}/file")]
+    [ProducesResponseType(typeof(FileContentResult), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetFile(Guid id, CancellationToken ct)
+    {
+        var file = await sender.Send(new GetDocumentFileQuery(id), ct);
+
+        Response.Headers.CacheControl = "private, max-age=3600";
+        Response.Headers.XContentTypeOptions = "nosniff";
+
+        // No file name passed on purpose: the response is "inline", so the browser
+        // (and later the React review screen) renders the scan instead of downloading it.
+        return File(file.Content, file.ContentType);
+    }
 }
