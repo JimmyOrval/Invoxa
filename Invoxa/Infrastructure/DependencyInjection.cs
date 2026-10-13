@@ -4,6 +4,7 @@ using FluentValidation;
 using Hangfire;
 using Hangfire.PostgreSql;
 using Infrastructure.Ai;
+using Infrastructure.Auth;
 using Infrastructure.Jobs;
 using Infrastructure.Persistence;
 using Infrastructure.Queries;
@@ -71,6 +72,9 @@ public static class DependencyInjection
         services.AddHangfireServer(o => o.WorkerCount = 1);
         
         services.AddScoped<IDocumentQueries, DocumentQueries>();
+        
+        services.AddScoped<IAppUserRepository, AppUserRepository>();
+        services.AddHostedService<AdminBootstrapper>();
 
         return services;
     }
