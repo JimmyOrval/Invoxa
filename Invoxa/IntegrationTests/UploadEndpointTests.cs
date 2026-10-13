@@ -70,12 +70,14 @@ public class UploadEndpointTests(WebApplicationFactory<Program> factory)
             Guid id,
             CancellationToken t)
             => Task.FromResult<Document?>(null);
+        public Task<string?> GetFileKeyAsync(Guid id, CancellationToken ct) =>
+            Task.FromResult<string?>(null);
+    
+        public Task<bool> HasPossibleDuplicateAsync(Guid id, CancellationToken ct) =>
+            Task.FromResult(false);
     }
     private sealed class StubScheduler : IExtractionJobScheduler
     {
         public void Enqueue(Guid id) { }
     }
-    
-    public Task<string?> GetFileKeyAsync(Guid id, CancellationToken ct) =>
-        Task.FromResult<string?>(null);
 }

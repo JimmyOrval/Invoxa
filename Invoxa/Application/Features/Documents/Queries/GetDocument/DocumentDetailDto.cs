@@ -1,4 +1,5 @@
-﻿using Domain.Enums;
+﻿using Application.Review;
+using Domain.Enums;
 
 namespace Application.Features.Documents.Queries.GetDocument;
 
@@ -20,7 +21,12 @@ public sealed record DocumentDetailDto(
     string? CheckNumber,
     IReadOnlyDictionary<string, string> ExtraFields,
     IReadOnlyList<LineItemDto> LineItems,
-    IReadOnlyList<FieldReviewDto> FieldReviews);
+    IReadOnlyList<FieldReviewDto> FieldReviews)
+{
+    // Computed by the handler at read time and never stored: flags depend on rules
+    // that will change, and a stored flag would go stale the moment a field is corrected.
+    public IReadOnlyList<ReviewFlag> Flags { get; init; } = [];
+}
  
 public sealed record VendorDto(Guid Id, string Name, string? TaxId);
  

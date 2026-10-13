@@ -17,4 +17,6 @@ public interface IDocumentQueries
         CancellationToken ct);
     
     Task<string?> GetFileKeyAsync(Guid id, CancellationToken ct);
+    
+    Task<bool> HasPossibleDuplicateAsync(Guid id, CancellationToken ct);
 }

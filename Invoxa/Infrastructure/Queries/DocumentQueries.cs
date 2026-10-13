@@ -78,7 +78,7 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
  
         var total = await query.CountAsync(ct);
  
-        // Newest first; Id as tiebreaker so paging never skips or repeats rows with equal timestamps.
+        // Newest first; ID as tiebreaker so paging never skips or repeats rows with equal timestamps.
         var items = await query
             .OrderByDescending(d => d.CreatedAt)
             .ThenByDescending(d => d.Id)
@@ -100,5 +100,56 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             .Where(d => d.Id == id)
             .Select(d => d.FileKey)
             .FirstOrDefaultAsync(ct);
+    }
+
+    public async Task<bool> HasPossibleDuplicateAsync(Guid id, CancellationToken ct)
+    {
+        var doc = await db.Documents
+            .AsNoTracking()
+            .Where(d => d.Id == id)
+            .Select(d => new
+            {
+                d.Type,
+                d.VendorId,
+                d.DocumentNumber,
+                d.TotalAmount,
+                d.IssueDate,
+                d.Currency
+            })
+            .FirstOrDefaultAsync(ct);
+
+        // Without a vendor there is no safe basis for comparison
+        if (doc?.VendorId is null) return false;
+
+        var candidates = await db.Documents
+            .AsNoTracking()
+            .Where(d => d.Id != id
+                        && d.Type == doc.Type
+                        && d.VendorId == doc.VendorId
+                        && d.Status != DocumentStatus.Rejected)
+            .Select(d => new
+            {
+                d.DocumentNumber,
+                d.TotalAmount,
+                d.IssueDate,
+                d.Currency
+            })
+            .ToListAsync(ct);
+
+        var number = NormalizeNumber(doc.DocumentNumber);
+
+        return candidates.Any(c =>
+            (number is not null && NormalizeNumber(c.DocumentNumber) == number)
+            || (doc.TotalAmount.HasValue && doc.IssueDate.HasValue
+                                         && c.TotalAmount == doc.TotalAmount
+                                         && c.IssueDate == doc.IssueDate
+                                         && c.Currency == doc.Currency));
+    }
+    
+    private static string? NormalizeNumber(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var normalized = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
+        return normalized.Length == 0 ? null : normalized;
     }
 }
