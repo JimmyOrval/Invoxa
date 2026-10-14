@@ -15,4 +15,6 @@ public static class ErrorCodes
     public const string Forbidden = "FORBIDDEN";
     
     public const string Storage = "STORAGE_ERROR";
+    
+    public const string ConfirmationRequired = "CONFIRMATION_REQUIRED";
 }

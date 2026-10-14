@@ -16,4 +16,8 @@ public sealed record ReviewInput(
 
 public sealed record ReviewLine(decimal? Quantity, decimal? UnitPrice);
 
-public sealed record ReviewFieldInfo(string FieldName, double Confidence, FieldSource Source);
+public sealed record ReviewFieldInfo(
+    string FieldName,
+    double Confidence,
+    FieldSource Source,
+    bool WasCorrected = false);

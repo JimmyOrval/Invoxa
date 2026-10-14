@@ -4,7 +4,7 @@ namespace Domain.Entities;
 
 public sealed class AppUser
 {
-    private AppUser() { } // EF Core
+    private AppUser() { }
 
     public AppUser(Guid id, string firebaseUid, string displayName, UserRole role)
     {

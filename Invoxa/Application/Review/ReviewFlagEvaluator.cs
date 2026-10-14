@@ -49,6 +49,10 @@ public static class ReviewFlagEvaluator
         // Observable extraction signals
         foreach (var f in d.Fields)
         {
+            // A human has already looked at a corrected field, so the AI-reliability signals
+            // no longer apply to it. Otherwise the list could never reach "clean".
+            if (f.WasCorrected) continue;
+            
             if (f.Source == FieldSource.Handwritten)
                 flags.Add(new ReviewFlag(ReviewFlagCode.HandwrittenField, f.FieldName));
 

@@ -55,7 +55,13 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             .AsNoTracking()
             .Where(r => r.DocumentId == id)
             .OrderBy(r => r.FieldName)
-            .Select(r => new FieldReviewDto(r.FieldName, r.AiValue, r.Confidence, r.Source, r.WasCorrected))
+            .Select(r => new FieldReviewDto(
+                r.FieldName,
+                r.AiValue,
+                r.Confidence,
+                r.Source,
+                r.WasCorrected,
+                r.CorrectedValue))
             .ToListAsync(ct);
  
         var vendor = doc.VendorId is { } vendorId

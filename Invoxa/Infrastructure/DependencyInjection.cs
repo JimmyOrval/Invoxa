@@ -76,6 +76,7 @@ public static class DependencyInjection
         services.AddScoped<IAppUserRepository, AppUserRepository>();
         services.AddHostedService<AdminBootstrapper>();
         services.AddScoped<IAppUserQueries, AppUserQueries>();
+        services.AddScoped<IAuditLogWriter, AuditLogWriter>();
 
         return services;
     }

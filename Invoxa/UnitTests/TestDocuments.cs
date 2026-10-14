@@ -1,0 +1,29 @@
+﻿using Domain.Entities;
+using Domain.Enums;
+
+namespace UnitTests;
+
+internal static class TestDocuments
+{
+    // Pending invoice whose extraction has completed, with a review row for each correctable field.
+    public static Document ExtractedInvoice()
+    {
+        var doc = new Document(Guid.NewGuid(), DocumentType.Invoice, "documents/test.pdf");
+        doc.StartExtraction();
+        doc.ApplyExtractedFields(
+            vendorId: null, documentNumber: "INV-1", issueDate: new DateOnly(2026, 10, 1),
+            totalAmount: 100m, currency: Currency.USD,
+            upstreamReferenceNumber: null, checkNumber: null,
+            extraFields: null, lineItems: null,
+            fieldConfidences:
+            [
+                new Document.FieldConfidence("DocumentNumber", "INV-1", 1, FieldSource.Printed),
+                new Document.FieldConfidence("IssueDate", "2026-10-01", 1, FieldSource.Printed),
+                new Document.FieldConfidence("TotalAmount", "100", 1, FieldSource.Printed),
+                new Document.FieldConfidence("Currency", "USD", 1, FieldSource.Printed),
+                new Document.FieldConfidence("UpstreamReferenceNumber", null, 1, FieldSource.NotPresent),
+                new Document.FieldConfidence("CheckNumber", null, 1, FieldSource.NotPresent)
+            ]);
+        return doc;
+    }
+}

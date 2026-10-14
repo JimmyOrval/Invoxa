@@ -16,6 +16,11 @@ public class ExtractedFieldReviewConfiguration : IEntityTypeConfiguration<Extrac
         b.Property(r => r.Source).IsRequired().HasConversion<string>().HasMaxLength(20);
         // one review row per field
         b.HasIndex(r => new { r.DocumentId, r.FieldName }).IsUnique();
+        
+        // Restrict: a user who corrected something must never be deletable out from under the record.
+        b.HasOne<AppUser>().WithMany()
+            .HasForeignKey(r => r.CorrectedByUserId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
     
     

@@ -76,4 +76,19 @@ public class ReviewFlagEvaluatorTests
             with { TotalAmount = 80m }, Today);
         Assert.Contains(flags, f => f.Code == ReviewFlagCode.LineItemsExceedTotal);
     }
+    
+    [Fact]
+    public void Corrected_field_no_longer_carries_ai_reliability_flags()
+    {
+        var input = CleanInvoice() with
+        {
+            Fields = [new ReviewFieldInfo(
+                "TotalAmount",
+                0.4,
+                FieldSource.Handwritten,
+                WasCorrected: true)]
+        };
+
+        Assert.Empty(ReviewFlagEvaluator.Evaluate(input, Today));
+    }
 }

@@ -34,7 +34,8 @@ public sealed class GetDocumentQueryHandler(IDocumentQueries queries)
                     new ReviewFieldInfo(
                         f.FieldName,
                         f.Confidence,
-                        f.Source))
+                        f.Source,
+                        f.WasCorrected))
             ],
             hasDuplicate);
 

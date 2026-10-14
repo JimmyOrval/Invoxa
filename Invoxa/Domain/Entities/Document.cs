@@ -1,4 +1,5 @@
-﻿using Domain.Enums;
+﻿using System.Globalization;
+using Domain.Enums;
 using Domain.Exceptions;
 using Domain.Records;
 
@@ -178,4 +179,122 @@ public class Document
         // extraction did finish, its answer was "no"
         ExtractionStatus = ExtractionStatus.Completed;
     }
+    
+    // Human Correction
+
+    // Thresholds for "large" edits. They exist to catch digit slips (x10, /10), not ordinary fixes.
+    private const decimal LargeAmountChangeRatio = 0.5m;
+    private const int LargeDateChangeDays = 31;
+
+    public FieldCorrection? CorrectText(CorrectableField field, string? value, Guid correctedByUserId)
+    {
+        EnsureCorrectable();
+        EnsureFieldApplies(field);
+        var review = ReviewFor(field);
+
+        var normalized = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        var current = field switch
+        {
+            CorrectableField.DocumentNumber => DocumentNumber,
+            CorrectableField.UpstreamReferenceNumber => UpstreamReferenceNumber,
+            CorrectableField.CheckNumber => CheckNumber,
+            _ => throw new ArgumentException($"{field} is not a text field.", nameof(field))
+        };
+        if (current == normalized) return null;
+
+        switch (field)
+        {
+            case CorrectableField.DocumentNumber: DocumentNumber = normalized; break;
+            case CorrectableField.UpstreamReferenceNumber: UpstreamReferenceNumber = normalized; break;
+            default: CheckNumber = normalized; break;
+        }
+
+        return Record(review, field, current, normalized, correctedByUserId);
+    }
+
+    public FieldCorrection? CorrectIssueDate(DateOnly? value, Guid correctedByUserId, bool confirmLargeChange)
+    {
+        EnsureCorrectable();
+        var review = ReviewFor(CorrectableField.IssueDate);
+
+        var current = IssueDate;
+        if (current == value) return null;
+
+        if (!confirmLargeChange && current is { } before && value is { } after
+            && Math.Abs(after.DayNumber - before.DayNumber) > LargeDateChangeDays)
+            throw new ConfirmationRequiredException(
+                $"Moving the issue date from {FormatDate(before)} to {FormatDate(after)} is a large change and needs confirmation.");
+
+        IssueDate = value;
+        return Record(review, CorrectableField.IssueDate, FormatDate(current), FormatDate(value), correctedByUserId);
+    }
+
+    public FieldCorrection? CorrectTotalAmount(decimal? value, Guid correctedByUserId, bool confirmLargeChange)
+    {
+        EnsureCorrectable();
+        var review = ReviewFor(CorrectableField.TotalAmount);
+
+        var current = TotalAmount;
+        if (current == value) return null;
+
+        if (!confirmLargeChange && current is { } before && value is { } after && before != 0
+            && Math.Abs(after - before) / Math.Abs(before) > LargeAmountChangeRatio)
+            throw new ConfirmationRequiredException(
+                $"Changing the total from {FormatAmount(before)} to {FormatAmount(after)} is a large change and needs confirmation.");
+
+        TotalAmount = value;
+        return Record(review, CorrectableField.TotalAmount, FormatAmount(current), FormatAmount(value), correctedByUserId);
+    }
+
+    public FieldCorrection? CorrectCurrency(Currency? value, Guid correctedByUserId, bool confirmLargeChange)
+    {
+        EnsureCorrectable();
+        var review = ReviewFor(CorrectableField.Currency);
+
+        var current = Currency;
+        if (current == value) return null;
+
+        // USD <-> LBP changes the meaning of every amount by orders of magnitude: always confirm.
+        if (!confirmLargeChange && current is { } before && value is { } after)
+            throw new ConfirmationRequiredException(
+                $"Changing the currency from {before} to {after} needs confirmation.");
+
+        Currency = value;
+        return Record(review, CorrectableField.Currency, current?.ToString(), value?.ToString(), correctedByUserId);
+    }
+
+    private void EnsureCorrectable()
+    {
+        if (Status != DocumentStatus.Pending)
+            throw new BusinessRuleException($"Only a Pending document can be corrected (current status: {Status}).");
+        if (ExtractionStatus != ExtractionStatus.Completed)
+            throw new BusinessRuleException("A document can only be corrected after extraction has completed.");
+    }
+
+    // Matching depends on these columns, so a value on the wrong document type
+    // would create false links.
+    private void EnsureFieldApplies(CorrectableField field)
+    {
+        switch (field)
+        {
+            case CorrectableField.CheckNumber when Type != DocumentType.PaymentVoucher:
+                throw new BusinessRuleException("A check number only applies to a payment voucher.");
+            case CorrectableField.UpstreamReferenceNumber when Type == DocumentType.PurchaseOrder:
+                throw new BusinessRuleException("A purchase order has no upstream reference.");
+        }
+    }
+
+    private ExtractedFieldReview ReviewFor(CorrectableField field) =>
+        _fieldReviews.SingleOrDefault(r => r.FieldName == field.ToString())
+        ?? throw new BusinessRuleException($"No extracted review exists for {field}.");
+
+    private static FieldCorrection Record(
+        ExtractedFieldReview review, CorrectableField field, string? oldValue, string? newValue, Guid userId)
+    {
+        review.RecordCorrection(newValue, userId);
+        return new FieldCorrection(field.ToString(), oldValue, newValue);
+    }
+
+    private static string? FormatDate(DateOnly? d) => d?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+    private static string? FormatAmount(decimal? a) => a?.ToString(CultureInfo.InvariantCulture);
 }

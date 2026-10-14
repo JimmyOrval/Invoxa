@@ -7,6 +7,7 @@ public class InvoxaDbContext(DbContextOptions<InvoxaDbContext> options) : DbCont
 {
     public DbSet<Vendor> Vendors => Set<Vendor>();
     public DbSet<Document> Documents => Set<Document>();
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

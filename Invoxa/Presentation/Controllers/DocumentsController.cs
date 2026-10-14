@@ -1,4 +1,5 @@
 ﻿using Application.Common;
+using Application.Features.Documents.Commands.CorrectField;
 using Application.Features.Documents.Commands.UploadDocument;
 using Application.Features.Documents.Queries.GetDocument;
 using Application.Features.Documents.Queries.GetDocumentFile;
@@ -55,4 +56,14 @@ public class DocumentsController(ISender sender) : ControllerBase
         // (and later the React review screen) renders the scan instead of downloading it.
         return File(file.Content, file.ContentType);
     }
+    
+    [HttpPut("{id:guid}/fields/{field}")]
+    public async Task<IActionResult> CorrectField(
+        Guid id, CorrectableField field, [FromBody] CorrectFieldRequest request, CancellationToken ct)
+    {
+        await sender.Send(new CorrectFieldCommand(id, field, request.Value, request.ConfirmLargeChange), ct);
+        return NoContent();
+    }
 }
+
+public sealed record CorrectFieldRequest(string? Value, bool ConfirmLargeChange = false);

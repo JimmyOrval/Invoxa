@@ -17,6 +17,7 @@ public class GlobalExceptionHandler(ILogger<GlobalExceptionHandler> logger) : IE
             ValidationException ve => Validation(ve, out fieldErrors),
             NotFoundException nf => (404, ErrorCodes.NotFound, nf.Message, LogLevel.Information),
             BusinessRuleException br => (409, ErrorCodes.BusinessRule, br.Message, LogLevel.Warning),
+            ConfirmationRequiredException cr => (409, ErrorCodes.ConfirmationRequired, cr.Message, LogLevel.Information),
             StorageException => (502, ErrorCodes.Storage, "The file storage service is unavailable.", LogLevel.Error),
             _ => (500, ErrorCodes.Internal, "An unexpected error occurred.", LogLevel.Error)
         };

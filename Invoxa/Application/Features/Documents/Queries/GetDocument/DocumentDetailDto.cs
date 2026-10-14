@@ -37,4 +37,5 @@ public sealed record FieldReviewDto(
     string? AiValue,
     double Confidence,
     FieldSource Source,
-    bool WasCorrected);
+    bool WasCorrected,
+    string? CorrectedValue);
