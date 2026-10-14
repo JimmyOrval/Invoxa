@@ -2,19 +2,41 @@ using System.Text.Json.Serialization;
 using Application;
 using Hangfire;
 using Infrastructure;
+using Microsoft.OpenApi.Models;
+using Presentation.Auth;
 using Presentation.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers()
-    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));;
+    .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(o =>
+{
+    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Paste the Firebase ID token (without the 'Bearer ' prefix)."
+    });
+    o.AddSecurityRequirement(new OpenApiSecurityRequirement
+    {
+        {
+            new OpenApiSecurityScheme
+            {
+                Reference = new OpenApiReference { Type = ReferenceType.SecurityScheme, Id = "Bearer" }
+            },
+            Array.Empty<string>()
+        }
+    });
+});
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddApplication();
+builder.Services.AddInvoxaAuthentication(builder.Configuration);
 
 var app = builder.Build();
 
@@ -26,12 +48,16 @@ if (app.Environment.IsDevelopment())
 
 app.UseExceptionHandler();
 
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
+// Hangfire's default filter allows local requests only. Kept deliberately: a browser cannot
+// send a bearer header to the dashboard, so a JWT-based guard would not work here.
 app.UseHangfireDashboard("/hangfire");
 
-app.MapGet("/", () => Results.Redirect("/swagger/index.html"));
+app.MapGet("/", () => Results.Redirect("/swagger/index.html")).AllowAnonymous();
 
 app.Run();
 

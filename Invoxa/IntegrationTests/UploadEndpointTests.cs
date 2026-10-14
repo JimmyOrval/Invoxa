@@ -2,6 +2,7 @@
 using System.Net.Http.Json;
 using Application.Abstractions;
 using Domain.Entities;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -17,6 +18,8 @@ public class UploadEndpointTests(WebApplicationFactory<Program> factory)
         Replace<IDocumentStorage>(s, new StubStorage());
         Replace<IDocumentRepository>(s, new StubRepo());
         Replace<IExtractionJobScheduler>(s, new StubScheduler());
+        s.AddAuthentication(TestAuthHandler.Scheme)
+            .AddScheme<AuthenticationSchemeOptions, TestAuthHandler>(TestAuthHandler.Scheme, _ => { });
     })).CreateClient();
 
     private static void Replace<T>(IServiceCollection s, T impl) where T : class
@@ -70,11 +73,6 @@ public class UploadEndpointTests(WebApplicationFactory<Program> factory)
             Guid id,
             CancellationToken t)
             => Task.FromResult<Document?>(null);
-        public Task<string?> GetFileKeyAsync(Guid id, CancellationToken ct) =>
-            Task.FromResult<string?>(null);
-    
-        public Task<bool> HasPossibleDuplicateAsync(Guid id, CancellationToken ct) =>
-            Task.FromResult(false);
     }
     private sealed class StubScheduler : IExtractionJobScheduler
     {
