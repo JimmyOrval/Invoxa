@@ -12,7 +12,7 @@ using Microsoft.Extensions.Logging;
 namespace Application.Features.Documents.Commands.ExtractDocument;
 
 public class ExtractDocumentCommandHandler(
-    IDocumentRepository documents, IVendorRepository vendors, IDocumentStorage storage,
+    IDocumentRepository documents, IDocumentStorage storage,
     IDocumentExtractor extractor, ILogger<ExtractDocumentCommandHandler> logger)
     : IRequestHandler<ExtractDocumentCommand>
 {
@@ -43,11 +43,10 @@ public class ExtractDocumentCommandHandler(
                     break;
                 case ExtractedDocument ex:
                     doc.ApplyExtractedFields(
-                        await ResolveVendorAsync(ex, ct),
+                        ex.VendorName.Value, ex.VendorTaxId.Value,
                         ex.DocumentNumber.Value, ex.IssueDate.Value, ex.TotalAmount.Value, ex.Currency.Value,
                         ex.UpstreamReferenceNumber.Value, ex.CheckNumber.Value, ex.ExtraFields,
-                        ex.LineItems.Select(l =>
-                            new LineItemData(l.Description,l.Quantity, l.UnitPrice)),
+                        ex.LineItems.Select(l => new LineItemData(l.Description, l.Quantity, l.UnitPrice)),
                         Confidences(ex),
                         ex.ImageQuality);
                     break;
@@ -71,23 +70,6 @@ public class ExtractDocumentCommandHandler(
     {
         doc.MarkExtractionFailed(message);
         await documents.SaveChangesAsync(ct);
-    }
-
-    private async Task<Guid?> ResolveVendorAsync(ExtractedDocument ex, CancellationToken ct)
-    {
-        var name = ex.VendorName.Value;
-        if (name is null) return null;
-
-        var vendor = await vendors.FindAsync(ex.VendorTaxId.Value, name, ct);
-        if (vendor is not null)
-        {
-            if (vendor.TaxId is null && ex.VendorTaxId.Value is { } taxId)
-                vendor.TaxId = taxId;
-            return vendor.Id;
-        }
-        vendor = new Vendor { Name = name, TaxId = ex.VendorTaxId.Value };
-        await vendors.AddAsync(vendor, ct);   // same scoped DbContext: saved with the document
-        return vendor.Id;
     }
 
     private static IEnumerable<Document.FieldConfidence> Confidences(ExtractedDocument e) =>

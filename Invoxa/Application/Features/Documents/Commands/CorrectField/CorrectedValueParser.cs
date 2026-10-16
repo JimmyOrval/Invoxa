@@ -9,6 +9,7 @@ namespace Application.Features.Documents.Commands.CorrectField;
 public static class CorrectedValueParser
 {
     public const int MaxTextLength = 100;
+    public const int MaxVendorNameLength = 200;
 
     // null means valid. Blank is always valid: it clears the field.
     public static string? ValidationError(CorrectableField field, string? raw)
@@ -21,6 +22,8 @@ public static class CorrectedValueParser
             CorrectableField.IssueDate => TryDate(v, out _) ? null : "Date must be in yyyy-MM-dd format.",
             CorrectableField.TotalAmount => AmountError(v),
             CorrectableField.Currency => TryCurrency(v, out _) ? null : "Currency must be USD, LBP or Other.",
+            CorrectableField.Vendor => v.Length > MaxVendorNameLength
+                ? $"Vendor name must be at most {MaxVendorNameLength} characters." : null,
             _ => v.Length > MaxTextLength ? $"Value must be at most {MaxTextLength} characters." : null
         };
     }

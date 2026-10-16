@@ -13,7 +13,6 @@ namespace UnitTests.Application;
 public class ExtractDocumentHandlerTests
 {
     private readonly IDocumentRepository _docs = Substitute.For<IDocumentRepository>();
-    private readonly IVendorRepository _vendors = Substitute.For<IVendorRepository>();
     private readonly IDocumentStorage _storage = Substitute.For<IDocumentStorage>();
     private readonly IDocumentExtractor _extractor = Substitute.For<IDocumentExtractor>();
     private readonly Document _doc = new(Guid.NewGuid(), DocumentType.Invoice, "documents/a.pdf");
@@ -21,13 +20,12 @@ public class ExtractDocumentHandlerTests
     public ExtractDocumentHandlerTests()
     {
         _docs.GetForExtractionAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
-        _storage.DownloadAsync("documents/a.pdf", Arg.Any<CancellationToken>()).Returns([1, 2, 3]);
-        _vendors.FindAsync(Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
-            .Returns((Vendor?)null);
+        _storage.DownloadAsync("documents/a.pdf", Arg.Any<CancellationToken>())
+            .Returns([1, 2, 3]);
     }
 
     private ExtractDocumentCommandHandler Handler() =>
-        new(_docs, _vendors, _storage, _extractor, NullLogger<ExtractDocumentCommandHandler>.Instance);
+        new(_docs, _storage, _extractor, NullLogger<ExtractDocumentCommandHandler>.Instance);
 
     private static ExtractedField<T> F<T>(T v, double c = 0.9) => new(v, c, FieldSource.Printed);
 
@@ -63,19 +61,20 @@ public class ExtractDocumentHandlerTests
         Assert.Equal(ImageQuality.Degraded, _doc.ImageQuality);
         Assert.Equal(FieldSource.Handwritten,
             _doc.FieldReviews.Single(r => r.FieldName == "DocumentNumber").Source);
-        // originals retained for Phase 2 review
-        await _vendors.Received(1).AddAsync(Arg.Any<Vendor>(), Arg.Any<CancellationToken>());
+        // extraction stores vendor text only; master data is untouched until a human verifies
+        Assert.Equal("ACME SARL", _doc.VendorName);
+        Assert.Null(_doc.VendorId);
     }
 
     [Fact]
-    public async Task Wrong_document_type_is_rejected_with_the_reason_and_creates_no_vendor()
+    public async Task Wrong_document_type_is_rejected_with_the_reason_and_stores_no_vendor_text()
     {
         ExtractorReturns(new WrongDocumentType("This is a receipt, not an invoice."));
         await Handler().Handle(new ExtractDocumentCommand(_doc.Id, false), default);
 
         Assert.Equal(DocumentStatus.Rejected, _doc.Status);
         Assert.Equal("This is a receipt, not an invoice.", _doc.RejectionReason);
-        await _vendors.DidNotReceive().AddAsync(Arg.Any<Vendor>(), Arg.Any<CancellationToken>());
+        Assert.Null(_doc.VendorName);
     }
 
     [Fact]
@@ -106,7 +105,17 @@ public class ExtractDocumentHandlerTests
     public async Task Already_extracted_documents_never_call_the_AI_again()
     {
         _doc.StartExtraction();
-        _doc.ApplyExtractedFields(null, "X", null, 1m, Currency.USD, null, null, null, []);
+        _doc.ApplyExtractedFields(
+            null,
+            null,
+            "X",
+            null,
+            1m,
+            Currency.USD,
+            null,
+            null,
+            null,
+            []);
 
         await Handler().Handle(new ExtractDocumentCommand(_doc.Id, false), default);
 

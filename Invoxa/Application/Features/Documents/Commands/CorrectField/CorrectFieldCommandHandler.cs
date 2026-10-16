@@ -34,6 +34,12 @@ public sealed class CorrectFieldCommandHandler(
             CorrectableField.Currency
                 => document.CorrectCurrency(
                     CorrectedValueParser.ToCurrency(request.NewValue), userId, request.ConfirmLargeChange),
+            CorrectableField.Vendor
+                or CorrectableField.VendorTaxId
+                or CorrectableField.DocumentNumber
+                or CorrectableField.UpstreamReferenceNumber
+                or CorrectableField.CheckNumber
+                => document.CorrectText(request.Field, request.NewValue, userId),
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Field, "Unknown field.")
         };
 

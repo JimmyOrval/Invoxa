@@ -36,9 +36,11 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
                 d.UpstreamReferenceNumber,
                 d.CheckNumber,
                 d.ExtraFields,
+                d.VendorName,
+                d.VendorTaxId,
                 d.VendorId,
-                VendorName = d.Vendor != null ? d.Vendor.Name : null,
-                VendorTaxId = d.Vendor != null ? d.Vendor.TaxId : null
+                LinkedVendorName = d.Vendor != null ? d.Vendor.Name : null,
+                LinkedVendorTaxId = d.Vendor != null ? d.Vendor.TaxId : null
             })
             .FirstOrDefaultAsync(ct);
  
@@ -65,12 +67,13 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             .ToListAsync(ct);
  
         var vendor = doc.VendorId is { } vendorId
-            ? new VendorDto(vendorId, doc.VendorName!, doc.VendorTaxId)
+            ? new VendorDto(vendorId, doc.LinkedVendorName!, doc.LinkedVendorTaxId)
             : null;
- 
+
         return new DocumentDetailDto(
             doc.Id, doc.Type, doc.Status, doc.ExtractionStatus, doc.ExtractionError, doc.RejectionReason,
-            doc.ImageQuality, doc.CreatedAt, vendor, doc.DocumentNumber, doc.IssueDate, doc.TotalAmount,
+            doc.ImageQuality, doc.CreatedAt, doc.VendorName, doc.VendorTaxId, vendor,
+            doc.DocumentNumber, doc.IssueDate, doc.TotalAmount,
             doc.Currency, doc.UpstreamReferenceNumber, doc.CheckNumber, doc.ExtraFields, lineItems, reviews);
     }
  
@@ -92,7 +95,7 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             .Take(pageSize)
             .Select(d => new DocumentListItemDto(
                 d.Id, d.Type, d.Status, d.ExtractionStatus,
-                d.Vendor != null ? d.Vendor.Name : null,
+                d.VendorName,
                 d.DocumentNumber, d.IssueDate, d.TotalAmount, d.Currency, d.CreatedAt))
             .ToListAsync(ct);
  
@@ -116,7 +119,8 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             .Select(d => new
             {
                 d.Type,
-                d.VendorId,
+                d.VendorName,
+                d.VendorTaxId,
                 d.DocumentNumber,
                 d.TotalAmount,
                 d.IssueDate,
@@ -124,17 +128,25 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             })
             .FirstOrDefaultAsync(ct);
 
-        // Without a vendor there is no safe basis for comparison
-        if (doc?.VendorId is null) return false;
+        if (doc is null) return false;
+        
+        var name = NormalizeKey(doc.VendorName);
+        var taxId = NormalizeKey(doc.VendorTaxId);
 
+        // Without any vendor identity there is no safe basis for comparison
+        if (name is null && taxId is null) return false;
+
+        // Same type, not rejected. Vendor identity is compared in memory because
+        // normalization has no SQL equivalent; fine at single-business scale.
         var candidates = await db.Documents
             .AsNoTracking()
             .Where(d => d.Id != id
                         && d.Type == doc.Type
-                        && d.VendorId == doc.VendorId
                         && d.Status != DocumentStatus.Rejected)
             .Select(d => new
             {
+                d.VendorName,
+                d.VendorTaxId,
                 d.DocumentNumber,
                 d.TotalAmount,
                 d.IssueDate,
@@ -142,17 +154,27 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             })
             .ToListAsync(ct);
 
-        var number = NormalizeNumber(doc.DocumentNumber);
+        var number = NormalizeKey(doc.DocumentNumber);
 
         return candidates.Any(c =>
-            (number is not null && NormalizeNumber(c.DocumentNumber) == number)
+            IsSameVendor(name, taxId, c.VendorName, c.VendorTaxId)
+            && (number is not null && NormalizeKey(c.DocumentNumber) == number)
             || (doc.TotalAmount.HasValue && doc.IssueDate.HasValue
                                          && c.TotalAmount == doc.TotalAmount
                                          && c.IssueDate == doc.IssueDate
                                          && c.Currency == doc.Currency));
     }
     
-    private static string? NormalizeNumber(string? value)
+    private static bool IsSameVendor(string? name, string? taxId, string? otherName, string? otherTaxId)
+    {
+        var otherNameKey = NormalizeKey(otherName);
+        var otherTaxKey = NormalizeKey(otherTaxId);
+        return (taxId is not null && taxId == otherTaxKey)
+               || (name is not null && name == otherNameKey);
+    }
+
+// Letters and digits only, uppercase: "INV-7" = "inv 7", "Acme SARL" = "ACME S.A.R.L."
+    private static string? NormalizeKey(string? value)
     {
         if (string.IsNullOrWhiteSpace(value)) return null;
         var normalized = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();

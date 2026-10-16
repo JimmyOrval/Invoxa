@@ -13,7 +13,7 @@ public class DocumentTests
     {
         var d = NewDoc();
         d.StartExtraction();
-        d.ApplyExtractedFields(null, "INV-1", new DateOnly(2026, 9, 1), 100m, Currency.USD,
+        d.ApplyExtractedFields(null, null, "INV-1", new DateOnly(2026, 9, 1), 100m, Currency.USD,
             "PO-1", null, null, [new LineItemData("Widget", 2, 50m)]);
         return d;
     }
@@ -71,7 +71,7 @@ public class DocumentTests
         d.StartExtraction();
         // retry is allowed        
         d.StartExtraction();
-        d.ApplyExtractedFields(null, "INV-1", null, 100m, Currency.USD, null, null, null,
+        d.ApplyExtractedFields(null, null, "INV-1", null, 100m, Currency.USD, null, null, null,
             [new LineItemData("A", 1, 10m), new LineItemData("B", 1, 90m)]);
         Assert.Equal(2, d.LineItems.Count);
     }
@@ -89,7 +89,7 @@ public class DocumentTests
     {
         var d = new Document(Guid.NewGuid(), type, "documents/x.pdf");
         d.StartExtraction();
-        d.ApplyExtractedFields(null, "N-1", null, 10m, Currency.USD, null, null, null,
+        d.ApplyExtractedFields(null, null, "N-1", null, 10m, Currency.USD, null, null, null,
             [new LineItemData("Widget", 1, 10m)]);
         Assert.Equal(expected, d.LineItems.Count);
     }

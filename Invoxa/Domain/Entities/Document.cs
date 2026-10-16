@@ -22,6 +22,10 @@ public class Document
 
     public Guid? VendorId { get; private set; }
     public Vendor? Vendor { get; private set; }
+    // Vendor as extracted, then human-corrected. The shared Vendor row is linked
+    // only at Verify, so AI misreads never reach master data.
+    public string? VendorName { get; private set; }
+    public string? VendorTaxId { get; private set; }
 
     // example: PO# or Invoice#...
     public string? DocumentNumber { get; private set; }
@@ -90,8 +94,8 @@ public class Document
     }
     
     public void ApplyExtractedFields(
-        Guid? vendorId, string? documentNumber, DateOnly? issueDate,
-        decimal? totalAmount, Currency? currency,
+        string? vendorName, string? vendorTaxId, string? documentNumber,
+        DateOnly? issueDate, decimal? totalAmount, Currency? currency,
         string? upstreamReferenceNumber, string? checkNumber,
         Dictionary<string, string>? extraFields,
         IEnumerable<LineItemData>? lineItems,
@@ -105,7 +109,8 @@ public class Document
         if(ExtractionStatus != ExtractionStatus.Processing)
             throw new BusinessRuleException("Extraction must be started before fields are applied.");
 
-        VendorId = vendorId;
+        VendorName = vendorName;
+        VendorTaxId = vendorTaxId;
         DocumentNumber = documentNumber;
         IssueDate = issueDate;
         TotalAmount = totalAmount;
@@ -195,6 +200,8 @@ public class Document
         var normalized = string.IsNullOrWhiteSpace(value) ? null : value.Trim();
         var current = field switch
         {
+            CorrectableField.Vendor => VendorName,
+            CorrectableField.VendorTaxId => VendorTaxId,
             CorrectableField.DocumentNumber => DocumentNumber,
             CorrectableField.UpstreamReferenceNumber => UpstreamReferenceNumber,
             CorrectableField.CheckNumber => CheckNumber,
@@ -204,6 +211,8 @@ public class Document
 
         switch (field)
         {
+            case CorrectableField.Vendor: VendorName = normalized; break;
+            case CorrectableField.VendorTaxId: VendorTaxId = normalized; break;
             case CorrectableField.DocumentNumber: DocumentNumber = normalized; break;
             case CorrectableField.UpstreamReferenceNumber: UpstreamReferenceNumber = normalized; break;
             default: CheckNumber = normalized; break;

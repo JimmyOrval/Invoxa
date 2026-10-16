@@ -23,7 +23,7 @@ public sealed class GetDocumentQueryHandler(IDocumentQueries queries)
         var input = new ReviewInput(
             doc.Type,
             doc.ImageQuality,
-            doc.Vendor?.Name,
+            doc.VendorName,
             doc.DocumentNumber,
             doc.IssueDate,
             doc.TotalAmount,

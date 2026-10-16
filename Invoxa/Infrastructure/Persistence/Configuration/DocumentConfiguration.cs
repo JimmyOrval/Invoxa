@@ -26,6 +26,8 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.Property(d => d.Currency).HasConversion<string>().HasMaxLength(10);
         builder.Property(d => d.UpstreamReferenceNumber).HasMaxLength(100);
         builder.Property(d => d.CheckNumber).HasMaxLength(100);
+        builder.Property(d => d.VendorName).HasMaxLength(200);
+        builder.Property(d => d.VendorTaxId).HasMaxLength(100);
         builder.Property(d => d.ImageQuality).HasConversion<string>().HasMaxLength(20);
 
 #pragma warning disable

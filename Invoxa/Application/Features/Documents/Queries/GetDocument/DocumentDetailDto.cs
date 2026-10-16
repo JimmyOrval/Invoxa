@@ -12,6 +12,10 @@ public sealed record DocumentDetailDto(
     string? RejectionReason,
     ImageQuality? ImageQuality,
     DateTimeOffset CreatedAt,
+    // extracted, then human-corrected text
+    string? VendorName,
+    string? VendorTaxId,
+    // linked master record: null until the document is Verified
     VendorDto? Vendor,
     string? DocumentNumber,
     DateOnly? IssueDate,

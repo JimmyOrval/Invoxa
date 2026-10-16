@@ -11,12 +11,15 @@ internal static class TestDocuments
         var doc = new Document(Guid.NewGuid(), DocumentType.Invoice, "documents/test.pdf");
         doc.StartExtraction();
         doc.ApplyExtractedFields(
-            vendorId: null, documentNumber: "INV-1", issueDate: new DateOnly(2026, 10, 1),
+            vendorName: "ACME SARL", vendorTaxId: "123456",
+            documentNumber: "INV-1", issueDate: new DateOnly(2026, 10, 1),
             totalAmount: 100m, currency: Currency.USD,
             upstreamReferenceNumber: null, checkNumber: null,
             extraFields: null, lineItems: null,
             fieldConfidences:
             [
+                new Document.FieldConfidence("Vendor", "ACME SARL", 1, FieldSource.Printed),
+                new Document.FieldConfidence("VendorTaxId", "123456", 1, FieldSource.Printed),
                 new Document.FieldConfidence("DocumentNumber", "INV-1", 1, FieldSource.Printed),
                 new Document.FieldConfidence("IssueDate", "2026-10-01", 1, FieldSource.Printed),
                 new Document.FieldConfidence("TotalAmount", "100", 1, FieldSource.Printed),

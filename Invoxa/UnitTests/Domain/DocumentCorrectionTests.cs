@@ -68,4 +68,21 @@ public class DocumentCorrectionTests
         Assert.Throws<BusinessRuleException>(() =>
             doc.CorrectText(CorrectableField.CheckNumber, "123", User));
     }
+    
+    [Fact]
+    public void Correcting_the_vendor_keeps_the_AI_value_and_never_links_a_master_vendor()
+    {
+        var doc = TestDocuments.ExtractedInvoice();
+        var userId = Guid.NewGuid();
+
+        var correction = doc.CorrectText(CorrectableField.Vendor, "  ACME Trading SARL ", userId);
+
+        Assert.NotNull(correction);
+        Assert.Equal("ACME Trading SARL", doc.VendorName);
+        Assert.Null(doc.VendorId);                       // only Verify links a Vendor row
+        var review = doc.FieldReviews.Single(r => r.FieldName == "Vendor");
+        Assert.Equal("ACME SARL", review.AiValue);       // original untouched
+        Assert.True(review.WasCorrected);
+        Assert.Equal("ACME Trading SARL", review.CorrectedValue);
+    }
 }
