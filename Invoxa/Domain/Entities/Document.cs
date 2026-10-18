@@ -93,6 +93,19 @@ public class Document
         ExtractionError = error;
     }
     
+    // Admin action for a document whose extraction ended in Failed. Puts it back in the queue;
+    // the caller enqueues the job only after this change is committed.
+    public void RetryExtraction()
+    {
+        if (Status != DocumentStatus.Pending)
+            throw new BusinessRuleException($"Only a Pending document can be retried (current status: {Status}).");
+        if (ExtractionStatus != ExtractionStatus.Failed)
+            throw new BusinessRuleException("Only a document whose extraction failed can be retried.");
+
+        ExtractionStatus = ExtractionStatus.Queued;
+        ExtractionError = null;
+    }
+    
     public void ApplyExtractedFields(
         string? vendorName, string? vendorTaxId, string? documentNumber,
         DateOnly? issueDate, decimal? totalAmount, Currency? currency,

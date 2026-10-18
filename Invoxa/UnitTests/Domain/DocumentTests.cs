@@ -109,4 +109,28 @@ public class DocumentTests
         Assert.Equal(DocumentStatus.Pending, d.Status);
         Assert.Null(d.VendorId);
     }
+    
+    [Fact]
+    public void Only_a_failed_extraction_on_a_pending_document_can_be_retried()
+    {
+        var d = NewDoc();
+        Assert.Throws<BusinessRuleException>(d.RetryExtraction);       // still Queued
+
+        d.StartExtraction();
+        Assert.Throws<BusinessRuleException>(d.RetryExtraction);       // Processing
+
+        d.MarkExtractionFailed("rate limited");
+        d.RetryExtraction();
+        Assert.Equal(ExtractionStatus.Queued, d.ExtractionStatus);
+        Assert.Null(d.ExtractionError);
+
+        var completed = ExtractedDoc();
+        Assert.Throws<BusinessRuleException>(completed.RetryExtraction);   // Completed
+
+        var rejected = NewDoc();
+        rejected.StartExtraction();
+        rejected.MarkExtractionFailed("x");
+        rejected.Reject("junk");
+        Assert.Throws<BusinessRuleException>(rejected.RetryExtraction);    // Rejected
+    }
 }

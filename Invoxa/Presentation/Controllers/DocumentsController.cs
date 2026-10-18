@@ -1,6 +1,7 @@
 ﻿using Application.Common;
 using Application.Features.Documents.Commands.CorrectField;
 using Application.Features.Documents.Commands.RejectDocument;
+using Application.Features.Documents.Commands.RetryExtraction;
 using Application.Features.Documents.Commands.UploadDocument;
 using Application.Features.Documents.Commands.VerifyDocument;
 using Application.Features.Documents.Queries.GetDocument;
@@ -8,6 +9,7 @@ using Application.Features.Documents.Queries.GetDocumentFile;
 using Application.Features.Documents.Queries.ListDocuments;
 using Domain.Enums;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Presentation.Controllers;
@@ -82,6 +84,14 @@ public class DocumentsController(ISender sender) : ControllerBase
         // (VALIDATION_ERROR in the error shape) instead of ASP.NET's own 400.
         await sender.Send(new RejectDocumentCommand(id, request.Reason ?? string.Empty), ct);
         return NoContent();
+    }
+    
+    [HttpPost("{id:guid}/retry-extraction")]
+    [Authorize(Roles = nameof(UserRole.Admin))]
+    public async Task<IActionResult> RetryExtraction(Guid id, CancellationToken ct)
+    {
+        await sender.Send(new RetryExtractionCommand(id), ct);
+        return Accepted();
     }
 }
 

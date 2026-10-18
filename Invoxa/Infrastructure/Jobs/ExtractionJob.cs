@@ -9,7 +9,6 @@ namespace Infrastructure.Jobs;
 
 public sealed class HangfireExtractionJobScheduler(IBackgroundJobClient jobs) : IExtractionJobScheduler
 {
-    // Phase 1 stub target: replaced by the real extraction job in the next step
     public void Enqueue(Guid documentId)
     {
         jobs.Enqueue((Expression<Func<IExtractionJob, Task>>)

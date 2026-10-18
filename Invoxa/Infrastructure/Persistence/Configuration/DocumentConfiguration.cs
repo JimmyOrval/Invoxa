@@ -57,5 +57,13 @@ public class DocumentConfiguration : IEntityTypeConfiguration<Document>
         builder.HasMany(d => d.FieldReviews).WithOne()
             .HasForeignKey(r => r.DocumentId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(d => d.FieldReviews).UsePropertyAccessMode(PropertyAccessMode.Field);
+        
+        // Optimistic concurrency using PostgreSQL's xmin system column (changes on every row update)
+        // A shadow property: no field on the domain class and no extra column in the table.
+        builder.Property<uint>("xmin")
+            .HasColumnName("xmin")
+            .HasColumnType("xid")
+            .ValueGeneratedOnAddOrUpdate()
+            .IsConcurrencyToken();
     }
 }

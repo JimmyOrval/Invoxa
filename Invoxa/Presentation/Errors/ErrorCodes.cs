@@ -17,4 +17,6 @@ public static class ErrorCodes
     public const string Storage = "STORAGE_ERROR";
     
     public const string ConfirmationRequired = "CONFIRMATION_REQUIRED";
+    
+    public const string ConcurrentModification = "CONCURRENT_MODIFICATION";
 }

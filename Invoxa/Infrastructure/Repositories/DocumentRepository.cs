@@ -1,4 +1,5 @@
 ﻿using Application.Abstractions;
+using Application.Exceptions;
 using Domain.Entities;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,14 @@ public class DocumentRepository(InvoxaDbContext db) : IDocumentRepository
 
     public async Task SaveChangesAsync(CancellationToken ct)
     {
-        await db.SaveChangesAsync(ct);
+        try
+        {
+            await db.SaveChangesAsync(ct);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConcurrentModificationException(ex);
+        }
     }
 
     public Task<Document?> GetForExtractionAsync(
