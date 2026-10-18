@@ -68,12 +68,13 @@ namespace Infrastructure.Migrations
             modelBuilder.Entity("Domain.Entities.AuditLog", b =>
                 {
                     b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<int>("Action")
-                        .HasColumnType("integer")
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
                         .HasColumnName("action");
 
                     b.Property<Guid>("EntityId")
@@ -82,15 +83,18 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("EntityType")
                         .IsRequired()
-                        .HasColumnType("text")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("entity_type");
 
                     b.Property<string>("FieldName")
-                        .HasColumnType("text")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
                         .HasColumnName("field_name");
 
                     b.Property<string>("NewValue")
-                        .HasColumnType("text")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("new_value");
 
                     b.Property<DateTimeOffset>("OccurredAt")
@@ -98,7 +102,8 @@ namespace Infrastructure.Migrations
                         .HasColumnName("occurred_at");
 
                     b.Property<string>("OldValue")
-                        .HasColumnType("text")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
                         .HasColumnName("old_value");
 
                     b.Property<Guid>("UserId")
@@ -107,6 +112,12 @@ namespace Infrastructure.Migrations
 
                     b.HasKey("Id")
                         .HasName("pk_audit_logs");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_audit_logs_user_id");
+
+                    b.HasIndex("EntityType", "EntityId")
+                        .HasDatabaseName("ix_audit_logs_entity_type_entity_id");
 
                     b.ToTable("audit_logs", (string)null);
                 });
@@ -339,6 +350,16 @@ namespace Infrastructure.Migrations
                         .HasName("pk_vendor");
 
                     b.ToTable("vendor", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.AuditLog", b =>
+                {
+                    b.HasOne("Domain.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_audit_logs_app_user_user_id");
                 });
 
             modelBuilder.Entity("Domain.Entities.Document", b =>

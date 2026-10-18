@@ -4,6 +4,7 @@
 ## developing with Visual Studio, the VS .gitignore
 ## https://github.com/github/gitignore/blob/main/VisualStudio.gitignore
 .idea/
+.idea
 ## has more thorough IDE-specific entries.
 ##
 ## Get latest from https://github.com/github/gitignore/blob/main/Dotnet.gitignore

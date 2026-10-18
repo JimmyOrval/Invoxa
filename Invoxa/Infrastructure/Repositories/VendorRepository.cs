@@ -9,23 +9,22 @@ public class VendorRepository(InvoxaDbContext db) : IVendorRepository
 {
     public async Task<Vendor?> FindAsync(string? taxId, string name, CancellationToken ct)
     {
-        if (string.IsNullOrWhiteSpace(taxId))
-            return await db.Vendors
-                .FirstOrDefaultAsync(
-                    v => EF.Functions.ILike(v.Name, name.Trim()),
-                    ct);
-        {
-            var vendorByTaxId = await db.Vendors
-                .FirstOrDefaultAsync(v => v.TaxId == taxId, ct);
+        var nameKey = name.Trim().ToLower();
+        var hasTaxId = !string.IsNullOrWhiteSpace(taxId);
 
-            if (vendorByTaxId is not null)
-                return vendorByTaxId;
+        if (!hasTaxId)
+            return await db.Vendors.FirstOrDefaultAsync(
+                v => v.Name.ToLower() == nameKey && (!hasTaxId || v.TaxId == null), ct);
+        {
+            var byTaxId = await db.Vendors.FirstOrDefaultAsync(v => v.TaxId == taxId, ct);
+            if (byTaxId is not null) return byTaxId;
         }
 
-        return await db.Vendors
-            .FirstOrDefaultAsync(
-                v => EF.Functions.ILike(v.Name, name.Trim()),
-                ct);
+        // Name fallback. A tax ID is the stronger identity: when the document carries one,
+        // a vendor that already has a DIFFERENT tax ID is another company with a similar
+        // name, not a match. Same name with no stored tax ID is a match (tax ID gets filled in).
+        return await db.Vendors.FirstOrDefaultAsync(
+            v => v.Name.ToLower() == nameKey && (!hasTaxId || v.TaxId == null), ct);
     }
 
     public async Task AddAsync(Vendor vendor, CancellationToken ct)

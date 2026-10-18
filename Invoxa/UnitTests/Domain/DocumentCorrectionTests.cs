@@ -44,7 +44,7 @@ public class DocumentCorrectionTests
     public void Only_a_pending_document_can_be_corrected()
     {
         var doc = TestDocuments.ExtractedInvoice();
-        doc.Verify();
+        doc.Verify(Guid.NewGuid());
 
         Assert.Throws<BusinessRuleException>(() =>
             doc.CorrectTotalAmount(105m, User, false));

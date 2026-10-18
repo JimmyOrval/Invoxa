@@ -13,7 +13,7 @@ public class DocumentTests
     {
         var d = NewDoc();
         d.StartExtraction();
-        d.ApplyExtractedFields(null, null, "INV-1", new DateOnly(2026, 9, 1), 100m, Currency.USD,
+        d.ApplyExtractedFields("ACME SARL", null, "INV-1", new DateOnly(2026, 9, 1), 100m, Currency.USD,
             "PO-1", null, null, [new LineItemData("Widget", 2, 50m)]);
         return d;
     }
@@ -24,7 +24,7 @@ public class DocumentTests
 
     [Fact]
     public void Cannot_verify_before_extraction_completes()
-        => Assert.Throws<BusinessRuleException>(() => NewDoc().Verify());
+        => Assert.Throws<BusinessRuleException>(() => NewDoc().Verify(Guid.NewGuid()));
 
     [Fact]
     public void Cannot_verify_after_extraction_failed()
@@ -32,16 +32,16 @@ public class DocumentTests
         var d = NewDoc();
         d.StartExtraction();
         d.MarkExtractionFailed("rate limited");
-        Assert.Throws<BusinessRuleException>(d.Verify);
+        Assert.Throws<BusinessRuleException>(() => d.Verify(Guid.NewGuid()));
     }
 
     [Fact]
     public void Verified_document_cannot_be_rejected_or_verified_again()
     {
         var d = ExtractedDoc();
-        d.Verify();
+        d.Verify(Guid.NewGuid());
         Assert.Throws<BusinessRuleException>(() => d.Reject("late"));
-        Assert.Throws<BusinessRuleException>(d.Verify);
+        Assert.Throws<BusinessRuleException>(() => d.Verify(Guid.NewGuid()));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class DocumentTests
     {
         Assert.Throws<BusinessRuleException>(() => ExtractedDoc().Close());
         var d = ExtractedDoc();
-        d.Verify();
+        d.Verify(Guid.NewGuid());
         d.Close();
         Assert.Equal(DocumentStatus.Closed, d.Status);
     }
@@ -92,5 +92,21 @@ public class DocumentTests
         d.ApplyExtractedFields(null, null, "N-1", null, 10m, Currency.USD, null, null, null,
             [new LineItemData("Widget", 1, 10m)]);
         Assert.Equal(expected, d.LineItems.Count);
+    }
+    
+    [Fact]
+    public void Cannot_verify_while_a_required_field_is_missing()
+    {
+        var d = NewDoc();
+        d.StartExtraction();
+        d.ApplyExtractedFields("ACME", null, null, null, 100m, Currency.USD, null, null, null, []);
+
+        var ex = Assert.Throws<BusinessRuleException>(() => d.Verify(Guid.NewGuid()));
+
+        Assert.Contains("DocumentNumber", ex.Message);
+        Assert.Contains("IssueDate", ex.Message);
+        // a refused verify changes nothing
+        Assert.Equal(DocumentStatus.Pending, d.Status);
+        Assert.Null(d.VendorId);
     }
 }

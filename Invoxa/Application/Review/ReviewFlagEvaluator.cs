@@ -1,4 +1,5 @@
-﻿using Domain.Enums;
+﻿using Domain.Entities;
+using Domain.Enums;
 
 namespace Application.Review;
 
@@ -17,13 +18,10 @@ public static class ReviewFlagEvaluator
     {
         var flags = new List<ReviewFlag>();
 
-        // Required fields
-        Require("Vendor", !string.IsNullOrWhiteSpace(d.VendorName));
-        if (d.Type is DocumentType.Invoice or DocumentType.PurchaseOrder)
-            Require("DocumentNumber", !string.IsNullOrWhiteSpace(d.DocumentNumber));
-        Require("IssueDate", d.IssueDate.HasValue);
-        Require("TotalAmount", d.TotalAmount.HasValue);
-        Require("Currency", d.Currency.HasValue);
+        // Required fields: the same rule Document.Verify() enforces as a hard gate
+        foreach (var field in Document.MissingRequiredFields(
+                     d.Type, d.VendorName, d.DocumentNumber, d.IssueDate, d.TotalAmount, d.Currency))
+            flags.Add(new ReviewFlag(ReviewFlagCode.RequiredFieldMissing, field));
 
         // Plausibility
         if (d.IssueDate is { } date &&
@@ -69,10 +67,5 @@ public static class ReviewFlagEvaluator
             flags.Add(new ReviewFlag(ReviewFlagCode.PossibleDuplicate, null));
 
         return flags;
-
-        void Require(string field, bool present)
-        {
-            if (!present) flags.Add(new ReviewFlag(ReviewFlagCode.RequiredFieldMissing, field));
-        }
     }
 }

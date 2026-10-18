@@ -144,14 +144,51 @@ public class Document
         ExtractionStatus = ExtractionStatus.Completed;
     }
 
-    public void Verify()
+    // Every precondition for Verify, callable on its own so the handler can refuse
+    // before it resolves (and possibly creates) a vendor.
+    public void EnsureVerifiable()
     {
         if (Status != DocumentStatus.Pending)
             throw new BusinessRuleException($"Only a Pending document can be verified (current status: {Status}).");
         if (ExtractionStatus != ExtractionStatus.Completed)
             throw new BusinessRuleException("A document can only be verified after extraction has completed.");
+
+        var missing = MissingRequiredFields();
+        if (missing.Count > 0)
+            throw new BusinessRuleException(
+                $"Cannot verify: required fields are missing ({string.Join(", ", missing)}).");
+    }
+
+    public void Verify(Guid vendorId)
+    {
+        if (vendorId == Guid.Empty)
+            throw new ArgumentException("A verified document must be linked to a vendor.", nameof(vendorId));
+        EnsureVerifiable();
+
+        VendorId = vendorId;
         Status = DocumentStatus.Verified;
     }
+    
+    // Single source of truth for "required": used by Verify() as a hard gate and by
+    // ReviewFlagEvaluator to flag the same fields during review.
+    public static IReadOnlyList<string> MissingRequiredFields(
+        DocumentType type, string? vendorName, string? documentNumber,
+        DateOnly? issueDate, decimal? totalAmount, Currency? currency)
+    {
+        var missing = new List<string>();
+        if (string.IsNullOrWhiteSpace(vendorName)) missing.Add("Vendor");
+        if (type is DocumentType.Invoice or DocumentType.PurchaseOrder
+            && string.IsNullOrWhiteSpace(documentNumber))
+            missing.Add("DocumentNumber");
+        if (issueDate is null) missing.Add("IssueDate");
+        if (totalAmount is null) missing.Add("TotalAmount");
+        if (currency is null) missing.Add("Currency");
+        return missing;
+    }
+
+    public IReadOnlyList<string> MissingRequiredFields() =>
+        MissingRequiredFields(Type, VendorName, DocumentNumber, IssueDate, TotalAmount, Currency);
+    
 
     public void Reject(string reason)
     {

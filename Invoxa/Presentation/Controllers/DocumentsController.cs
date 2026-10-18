@@ -1,6 +1,8 @@
 ﻿using Application.Common;
 using Application.Features.Documents.Commands.CorrectField;
+using Application.Features.Documents.Commands.RejectDocument;
 using Application.Features.Documents.Commands.UploadDocument;
+using Application.Features.Documents.Commands.VerifyDocument;
 using Application.Features.Documents.Queries.GetDocument;
 using Application.Features.Documents.Queries.GetDocumentFile;
 using Application.Features.Documents.Queries.ListDocuments;
@@ -64,6 +66,25 @@ public class DocumentsController(ISender sender) : ControllerBase
         await sender.Send(new CorrectFieldCommand(id, field, request.Value, request.ConfirmLargeChange), ct);
         return NoContent();
     }
+    
+    [HttpPost("{id:guid}/verify")]
+    public async Task<IActionResult> Verify(Guid id, CancellationToken ct)
+    {
+        await sender.Send(new VerifyDocumentCommand(id), ct);
+        return NoContent();
+    }
+
+    [HttpPost("{id:guid}/reject")]
+    public async Task<IActionResult> Reject(
+        Guid id, [FromBody] RejectDocumentRequest request, CancellationToken ct)
+    {
+        // Reason is nullable on the wire so a missing value reaches the validator
+        // (VALIDATION_ERROR in the error shape) instead of ASP.NET's own 400.
+        await sender.Send(new RejectDocumentCommand(id, request.Reason ?? string.Empty), ct);
+        return NoContent();
+    }
 }
 
 public sealed record CorrectFieldRequest(string? Value, bool ConfirmLargeChange = false);
+
+public sealed record RejectDocumentRequest(string? Reason);
