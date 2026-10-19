@@ -111,7 +111,7 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             .FirstOrDefaultAsync(ct);
     }
 
-    public async Task<bool> HasPossibleDuplicateAsync(Guid id, CancellationToken ct)
+        public async Task<bool> HasPossibleDuplicateAsync(Guid id, CancellationToken ct)
     {
         var doc = await db.Documents
             .AsNoTracking()
@@ -129,12 +129,11 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             .FirstOrDefaultAsync(ct);
 
         if (doc is null) return false;
-        
-        var name = NormalizeKey(doc.VendorName);
-        var taxId = NormalizeKey(doc.VendorTaxId);
 
         // Without any vendor identity there is no safe basis for comparison
-        if (name is null && taxId is null) return false;
+        if (IdentityKeys.Normalize(doc.VendorName) is null
+            && IdentityKeys.Normalize(doc.VendorTaxId) is null)
+            return false;
 
         // Same type, not rejected. Vendor identity is compared in memory because
         // normalization has no SQL equivalent; fine at single-business scale.
@@ -154,30 +153,23 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             })
             .ToListAsync(ct);
 
-        var number = NormalizeKey(doc.DocumentNumber);
+        var number = IdentityKeys.Normalize(doc.DocumentNumber);
 
+        // Vendor must match AND (same number OR same total + date + currency).
         return candidates.Any(c =>
-            IsSameVendor(name, taxId, c.VendorName, c.VendorTaxId)
-            && (number is not null && NormalizeKey(c.DocumentNumber) == number)
-            || (doc.TotalAmount.HasValue && doc.IssueDate.HasValue
-                                         && c.TotalAmount == doc.TotalAmount
-                                         && c.IssueDate == doc.IssueDate
-                                         && c.Currency == doc.Currency));
+            IdentityKeys.IsSameVendor(doc.VendorName, doc.VendorTaxId, c.VendorName, c.VendorTaxId)
+            && ((number is not null && IdentityKeys.Normalize(c.DocumentNumber) == number)
+                || (doc.TotalAmount.HasValue && doc.IssueDate.HasValue
+                    && c.TotalAmount == doc.TotalAmount
+                    && c.IssueDate == doc.IssueDate
+                    && c.Currency == doc.Currency)));
     }
     
     private static bool IsSameVendor(string? name, string? taxId, string? otherName, string? otherTaxId)
     {
-        var otherNameKey = NormalizeKey(otherName);
-        var otherTaxKey = NormalizeKey(otherTaxId);
+        var otherNameKey = IdentityKeys.Normalize(otherName);
+        var otherTaxKey = IdentityKeys.Normalize(otherTaxId);
         return (taxId is not null && taxId == otherTaxKey)
                || (name is not null && name == otherNameKey);
-    }
-
-// Letters and digits only, uppercase: "INV-7" = "inv 7", "Acme SARL" = "ACME S.A.R.L."
-    private static string? NormalizeKey(string? value)
-    {
-        if (string.IsNullOrWhiteSpace(value)) return null;
-        var normalized = new string(value.Where(char.IsLetterOrDigit).ToArray()).ToUpperInvariant();
-        return normalized.Length == 0 ? null : normalized;
     }
 }
