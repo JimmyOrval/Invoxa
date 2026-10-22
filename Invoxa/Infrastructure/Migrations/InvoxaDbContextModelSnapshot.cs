@@ -122,6 +122,96 @@ namespace Infrastructure.Migrations
                     b.ToTable("audit_logs", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Discrepancy", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("CaseId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("case_id");
+
+                    b.Property<DateTimeOffset>("DetectedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("detected_at");
+
+                    b.Property<Guid>("DocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("document_id");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("fingerprint");
+
+                    b.Property<string>("Link")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)")
+                        .HasColumnName("link");
+
+                    b.Property<string>("Reference")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("reference");
+
+                    b.Property<Guid[]>("RelatedDocumentIds")
+                        .IsRequired()
+                        .HasColumnType("uuid[]")
+                        .HasColumnName("related_document_ids");
+
+                    b.Property<string>("ResolutionNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("resolution_note");
+
+                    b.Property<DateTimeOffset?>("ResolvedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("resolved_at");
+
+                    b.Property<Guid?>("ResolvedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("resolved_by_user_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("character varying(30)")
+                        .HasColumnName("type");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_discrepancy");
+
+                    b.HasIndex("CaseId")
+                        .HasDatabaseName("ix_discrepancy_case_id");
+
+                    b.HasIndex("DocumentId")
+                        .HasDatabaseName("ix_discrepancy_document_id");
+
+                    b.HasIndex("Fingerprint")
+                        .IsUnique()
+                        .HasDatabaseName("ix_discrepancy_fingerprint");
+
+                    b.HasIndex("ResolvedByUserId")
+                        .HasDatabaseName("ix_discrepancy_resolved_by_user_id");
+
+                    b.ToTable("discrepancy", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Document", b =>
                 {
                     b.Property<Guid>("Id")
@@ -227,8 +317,11 @@ namespace Infrastructure.Migrations
                     b.HasKey("Id")
                         .HasName("pk_document");
 
-                    b.HasIndex("VendorId")
-                        .HasDatabaseName("ix_document_vendor_id");
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_document_status");
+
+                    b.HasIndex("VendorId", "Type")
+                        .HasDatabaseName("ix_document_vendor_id_type");
 
                     b.ToTable("document", (string)null);
                 });
@@ -330,6 +423,113 @@ namespace Infrastructure.Migrations
                     b.ToTable("line_item", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.LinkDecision", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<Guid>("DecidedByUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("decided_by_user_id");
+
+                    b.Property<Guid>("DownstreamDocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("downstream_document_id");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("kind");
+
+                    b.Property<Guid>("UpstreamDocumentId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("upstream_document_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_link_decision");
+
+                    b.HasIndex("DecidedByUserId")
+                        .HasDatabaseName("ix_link_decision_decided_by_user_id");
+
+                    b.HasIndex("DownstreamDocumentId")
+                        .HasDatabaseName("ix_link_decision_downstream_document_id");
+
+                    b.HasIndex("UpstreamDocumentId", "DownstreamDocumentId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_link_decision_upstream_document_id_downstream_document_id");
+
+                    b.ToTable("link_decision", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.ReconciliationCase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid?>("BankStatementId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("bank_statement_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<Guid?>("InvoiceId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("invoice_id");
+
+                    b.Property<Guid?>("PaymentVoucherId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("payment_voucher_id");
+
+                    b.Property<Guid?>("PurchaseOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("purchase_order_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("status");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_reconciliation_case");
+
+                    b.HasIndex("BankStatementId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reconciliation_case_bank_statement_id");
+
+                    b.HasIndex("InvoiceId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reconciliation_case_invoice_id");
+
+                    b.HasIndex("PaymentVoucherId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reconciliation_case_payment_voucher_id");
+
+                    b.HasIndex("PurchaseOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_reconciliation_case_purchase_order_id");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("ix_reconciliation_case_status");
+
+                    b.ToTable("reconciliation_case", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Vendor", b =>
                 {
                     b.Property<Guid>("Id")
@@ -366,6 +566,29 @@ namespace Infrastructure.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_audit_logs_app_user_user_id");
+                });
+
+            modelBuilder.Entity("Domain.Entities.Discrepancy", b =>
+                {
+                    b.HasOne("Domain.Entities.ReconciliationCase", null)
+                        .WithMany()
+                        .HasForeignKey("CaseId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_discrepancy_reconciliation_case_case_id");
+
+                    b.HasOne("Domain.Entities.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_discrepancy_documents_document_id");
+
+                    b.HasOne("Domain.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("ResolvedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_discrepancy_app_user_resolved_by_user_id");
                 });
 
             modelBuilder.Entity("Domain.Entities.Document", b =>
@@ -405,6 +628,57 @@ namespace Infrastructure.Migrations
                         .HasConstraintName("fk_line_item_documents_document_id");
 
                     b.Navigation("Document");
+                });
+
+            modelBuilder.Entity("Domain.Entities.LinkDecision", b =>
+                {
+                    b.HasOne("Domain.Entities.AppUser", null)
+                        .WithMany()
+                        .HasForeignKey("DecidedByUserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_link_decision_app_user_decided_by_user_id");
+
+                    b.HasOne("Domain.Entities.Document", null)
+                        .WithMany()
+                        .HasForeignKey("DownstreamDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_link_decision_document_downstream_document_id");
+
+                    b.HasOne("Domain.Entities.Document", null)
+                        .WithMany()
+                        .HasForeignKey("UpstreamDocumentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_link_decision_document_upstream_document_id");
+                });
+
+            modelBuilder.Entity("Domain.Entities.ReconciliationCase", b =>
+                {
+                    b.HasOne("Domain.Entities.Document", null)
+                        .WithMany()
+                        .HasForeignKey("BankStatementId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_reconciliation_case_document_bank_statement_id");
+
+                    b.HasOne("Domain.Entities.Document", null)
+                        .WithMany()
+                        .HasForeignKey("InvoiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_reconciliation_case_document_invoice_id");
+
+                    b.HasOne("Domain.Entities.Document", null)
+                        .WithMany()
+                        .HasForeignKey("PaymentVoucherId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_reconciliation_case_document_payment_voucher_id");
+
+                    b.HasOne("Domain.Entities.Document", null)
+                        .WithMany()
+                        .HasForeignKey("PurchaseOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_reconciliation_case_document_purchase_order_id");
                 });
 
             modelBuilder.Entity("Domain.Entities.Document", b =>

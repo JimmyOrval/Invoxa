@@ -1,11 +1,6 @@
-﻿namespace Application.Reconciliation;
+﻿using Domain.Enums;
 
-public enum LinkType
-{
-    PurchaseOrderToInvoice,
-    InvoiceToPaymentVoucher,
-    PaymentVoucherToBankStatement
-}
+namespace Application.Reconciliation;
 
 // Reference = matched by the number the document states; Fallback = vendor + amount + date.
 // The UI shows the difference: a fallback link is weaker evidence.

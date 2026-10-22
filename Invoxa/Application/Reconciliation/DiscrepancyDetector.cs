@@ -1,4 +1,6 @@
 ﻿using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
 using Application.Common;
 using Domain.Enums;
 
@@ -88,9 +90,12 @@ public static class DiscrepancyDetector
         IEnumerable<Guid> related, string? reference, string values = "")
     {
         var relatedSorted = related.OrderBy(id => id).ToList();
-        var fingerprint = string.Join('|',
+        var raw = string.Join('|',
             type, link, documentId, string.Join(',', relatedSorted),
             IdentityKeys.Normalize(reference) ?? "", values);
+
+        // Fixed-length hex: safe for a unique index however many related documents there are.
+        var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
 
         return new DiscrepancyFinding(type, link, documentId, relatedSorted, reference, fingerprint);
     }
