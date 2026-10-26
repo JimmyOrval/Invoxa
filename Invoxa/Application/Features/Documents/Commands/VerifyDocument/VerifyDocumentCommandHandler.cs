@@ -10,7 +10,8 @@ namespace Application.Features.Documents.Commands.VerifyDocument;
 // and only from text a human has had the chance to correct
 public sealed class VerifyDocumentCommandHandler(
     IDocumentRepository documents, IVendorRepository vendors,
-    IAuditLogWriter audit, ICurrentUser currentUser)
+    IAuditLogWriter audit, ICurrentUser currentUser,
+    IReconciliationJobScheduler reconciliation)
     : IRequestHandler<VerifyDocumentCommand>
 {
     public async Task Handle(VerifyDocumentCommand request, CancellationToken ct)
@@ -43,5 +44,8 @@ public sealed class VerifyDocumentCommandHandler(
 
         // One save: vendor, status change and audit row commit or fail together.
         await documents.SaveChangesAsync(ct);
+
+        // Only after the commit, as in upload. Best effort: never throws (see the scheduler).
+        reconciliation.Enqueue();
     }
 }

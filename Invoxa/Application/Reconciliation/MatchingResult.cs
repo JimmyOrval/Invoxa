@@ -7,7 +7,8 @@ namespace Application.Reconciliation;
 public enum LinkBasis
 {
     Reference,
-    Fallback
+    Fallback,
+    Manual
 }
 
 public sealed record ProposedLink(LinkType Type, Guid UpstreamId, Guid DownstreamId, LinkBasis Basis);

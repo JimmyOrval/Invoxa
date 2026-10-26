@@ -15,4 +15,5 @@ public sealed record ReconciliationDocument(
     string? CheckNumber,
     decimal TotalAmount,
     Currency Currency,
-    DateOnly IssueDate);
+    DateOnly IssueDate,
+    bool IsClosed = false);

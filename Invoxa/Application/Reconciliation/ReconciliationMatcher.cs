@@ -31,26 +31,57 @@ public static class ReconciliationMatcher
             d => d.CheckNumber, false, ReconciliationRules.VoucherToBankWindowDays)
     ];
 
-    public static MatchingResult Match(IReadOnlyList<ReconciliationDocument> documents)
+    // confirmed: pairs a human linked (always linked, Basis = Manual, documents leave automatic matching).
+    // forbidden: pairs a human said must never be linked (never proposed).
+    public static MatchingResult Match(
+        IReadOnlyList<ReconciliationDocument> documents,
+        IReadOnlyCollection<DocumentPair>? confirmed = null,
+        IReadOnlyCollection<DocumentPair>? forbidden = null)
     {
+        var confirmedPairs = confirmed ?? Array.Empty<DocumentPair>();
+        var forbiddenPairs = (forbidden ?? Array.Empty<DocumentPair>()).ToHashSet();
+
         var links = new List<ProposedLink>();
         var ambiguous = new List<AmbiguousMatch>();
         var competing = new List<CompetingClaim>();
 
         foreach (var rule in Rules)
         {
-            var upstream = documents.Where(d => d.Type == rule.Upstream).ToList();
-            var downstream = documents.Where(d => d.Type == rule.Downstream).ToList();
+            var upstream = documents.Where(
+                d => d.Type == rule.Upstream).ToList();
+            var downstream = documents.Where(
+                d => d.Type == rule.Downstream).ToList();
 
-            // Upstream documents already used (linked, contested or ambiguous) in pass 1
-            // are not available to the fallback in pass 2.
+            // Pass 0: human-confirmed links are fixed. A decision that does not belong to this rule, or whose
+            // documents are no longer present, is skipped; so is a decision whose upstream or downstream an
+            // earlier decision already used (the first wins).
+            var confirmedUpstream = new HashSet<Guid>();
+            var confirmedDownstream = new HashSet<Guid>();
+
+            foreach (var pair in confirmedPairs)
+            {
+                var up = upstream.FirstOrDefault(
+                    u => u.Id == pair.UpstreamId);
+                var down = downstream.FirstOrDefault(
+                    d => d.Id == pair.DownstreamId);
+                if (up is null || down is null) continue;
+                if (confirmedUpstream.Contains(up.Id) || confirmedDownstream.Contains(down.Id)) continue;
+
+                links.Add(new ProposedLink(rule.Type, up.Id, down.Id, LinkBasis.Manual));
+                confirmedUpstream.Add(up.Id);
+                confirmedDownstream.Add(down.Id);
+            }
+
+            // Upstream documents consumed by pass 1 (linked, contested or ambiguous) are not
+            // available to the fallback in pass 2.
             var taken = new HashSet<Guid>();
 
             // Pass 1: downstream documents that state a reference.
             var referenceClaims = new List<Claim>();
             var withoutReference = new List<ReconciliationDocument>();
 
-            foreach (var down in downstream)
+            foreach (var down in downstream.Where(
+                         d => !confirmedDownstream.Contains(d.Id)))
             {
                 var reference = IdentityKeys.Normalize(down.UpstreamReferenceNumber);
                 if (reference is null)
@@ -60,25 +91,31 @@ public static class ReconciliationMatcher
                 }
 
                 var matches = upstream
-                    .Where(up => IdentityKeys.Normalize(rule.UpstreamKey(up)) == reference
+                    .Where(up => !confirmedUpstream.Contains(up.Id)
+                                 && !forbiddenPairs.Contains(new DocumentPair(up.Id, down.Id))
+                                 && IdentityKeys.Normalize(rule.UpstreamKey(up)) == reference
                                  && (!rule.ReferenceRequiresSameVendor || SameVendor(up, down)))
                     .ToList();
 
-                // Zero matches: the cited document is not here. Deliberately no fallback;
-                // a stated reference is never second-guessed (3.2 reports the missing link).
-                if (matches.Count == 1)
+                switch (matches.Count)
                 {
-                    referenceClaims.Add(new Claim(down, matches[0]));
-                }
-                else if (matches.Count > 1)
-                {
-                    ambiguous.Add(new AmbiguousMatch(
-                        rule.Type, down.Id, matches.Select(m => m.Id).ToList(), LinkBasis.Reference));
-                    taken.UnionWith(matches.Select(m => m.Id));
+                    // Zero matches: the cited document is not here. Deliberately no fallback;
+                    // a stated reference is never second-guessed (3.2 reports the missing link).
+                    case 1:
+                        referenceClaims.Add(new Claim(down, matches[0]));
+                        break;
+                    case > 1:
+                        ambiguous.Add(new AmbiguousMatch(
+                            rule.Type, down.Id,
+                            [.. matches.Select(m => m.Id)],
+                            LinkBasis.Reference));
+                        taken.UnionWith(matches.Select(m => m.Id));
+                        break;
                 }
             }
 
             taken.UnionWith(Resolve(rule.Type, LinkBasis.Reference, referenceClaims, links, competing));
+            taken.UnionWith(confirmedUpstream);
 
             // Pass 2: downstream documents with no reference at all.
             var fallbackClaims = new List<Claim>();
@@ -86,17 +123,22 @@ public static class ReconciliationMatcher
             foreach (var down in withoutReference)
             {
                 var candidates = upstream
-                    .Where(up => !taken.Contains(up.Id) && IsFallbackMatch(rule, up, down))
+                    .Where(up => !taken.Contains(up.Id)
+                                 && !forbiddenPairs.Contains(new DocumentPair(up.Id, down.Id))
+                                 && IsFallbackMatch(rule, up, down))
                     .ToList();
 
-                if (candidates.Count == 1)
+                switch (candidates.Count)
                 {
-                    fallbackClaims.Add(new Claim(down, candidates[0]));
-                }
-                else if (candidates.Count > 1)
-                {
-                    ambiguous.Add(new AmbiguousMatch(
-                        rule.Type, down.Id, candidates.Select(c => c.Id).ToList(), LinkBasis.Fallback));
+                    case 1:
+                        fallbackClaims.Add(new Claim(down, candidates[0]));
+                        break;
+                    case > 1:
+                        ambiguous.Add(new AmbiguousMatch(
+                            rule.Type, down.Id,
+                            [.. candidates.Select(c => c.Id)],
+                            LinkBasis.Fallback));
+                        break;
                 }
             }
 

@@ -54,6 +54,15 @@ public class Discrepancy
     public void Resolve(string note, Guid userId) => Decide(DiscrepancyStatus.Resolved, note, userId);
 
     public void Dismiss(string note, Guid userId) => Decide(DiscrepancyStatus.Dismissed, note, userId);
+    
+    // Reconciliation re-homes a discrepancy when its anchor document ends up in another case.
+    public void MoveToCase(Guid caseId)
+    {
+        if (caseId == Guid.Empty)
+            throw new ArgumentException("A discrepancy belongs to a case.", nameof(caseId));
+
+        CaseId = caseId;
+    }
 
     // All guards run before anything changes.
     private void Decide(DiscrepancyStatus outcome, string note, Guid userId)

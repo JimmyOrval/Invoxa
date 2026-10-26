@@ -62,12 +62,21 @@ public static class DiscrepancyDetector
         {
             if (doc.Type == DocumentType.PurchaseOrder) continue; // nothing sits upstream of a PO
             if (linkedDownstream.Contains(doc.Id) || contestedDownstream.Contains(doc.Id)) continue;
-
+            
             var cited = IdentityKeys.Normalize(doc.UpstreamReferenceNumber) is not null;
 
-            // An invoice that cites no PO is normal: purchases without a PO exist.
-            if (!cited && doc.Type is
-                    DocumentType.Invoice or DocumentType.PaymentVoucher) continue;
+            // An invoice without a PO reference is normal.
+            // A payment voucher without an invoice reference is still reported
+            // as a MissingLink so unmatched payments can be investigated.
+            if (!cited && doc.Type == DocumentType.Invoice) continue;
+
+            findings.Add(Make(
+                DiscrepancyType.MissingLink,
+                LinkTypeFor(doc.Type),
+                doc.Id,
+                [],
+                cited ? doc.UpstreamReferenceNumber : null));
+
 
             findings.Add(Make(DiscrepancyType.MissingLink, LinkTypeFor(doc.Type), doc.Id, [],
                 cited ? doc.UpstreamReferenceNumber : null));

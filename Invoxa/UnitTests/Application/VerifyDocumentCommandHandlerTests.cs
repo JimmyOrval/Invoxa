@@ -24,7 +24,12 @@ public class VerifyDocumentCommandHandlerTests
             .Returns((Vendor?)null);
     }
 
-    private VerifyDocumentCommandHandler Handler() => new(_docs, _vendors, _audit, _user);
+    private VerifyDocumentCommandHandler Handler() => new(
+        _docs,
+        _vendors,
+        _audit,
+        _user,
+        Substitute.For<IReconciliationJobScheduler>());
 
     [Fact]
     public async Task Verify_creates_the_vendor_from_the_confirmed_text_links_it_and_audits()

@@ -77,6 +77,10 @@ public static class DependencyInjection
         services.AddHostedService<AdminBootstrapper>();
         services.AddScoped<IAppUserQueries, AppUserQueries>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
+        
+        services.AddScoped<IReconciliationRepository, ReconciliationRepository>();
+        services.AddScoped<IReconciliationJobScheduler, HangfireReconciliationJobScheduler>();
+        services.AddScoped<IReconciliationJob, ReconciliationJob>();
 
         return services;
     }
