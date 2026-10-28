@@ -1,4 +1,6 @@
 ﻿using Application.Common;
+using Application.Features.Reconciliation.Commands.DismissDiscrepancy;
+using Application.Features.Reconciliation.Commands.ResolveDiscrepancy;
 using Application.Features.Reconciliation.Commands.RunReconciliation;
 using Application.Features.Reconciliation.Queries.GetCase;
 using Application.Features.Reconciliation.Queries.ListCases;
@@ -29,4 +31,25 @@ public class ReconciliationController(ISender sender) : ControllerBase
     [HttpGet("cases/{id:guid}")]
     public async Task<ActionResult<CaseDetailDto>> GetCase(Guid id, CancellationToken ct)
         => Ok(await sender.Send(new GetCaseQuery(id), ct));
+    
+    
+    // Note is nullable on the wire so a missing value reaches the validator
+    // (VALIDATION_ERROR in the error shape), the same pattern as reject.
+    [HttpPost("discrepancies/{id:guid}/resolve")]
+    public async Task<IActionResult> ResolveDiscrepancy(
+        Guid id, [FromBody] DiscrepancyDecisionRequest request, CancellationToken ct)
+    {
+        await sender.Send(new ResolveDiscrepancyCommand(id, request.Note ?? string.Empty), ct);
+        return NoContent();
+    }
+
+    [HttpPost("discrepancies/{id:guid}/dismiss")]
+    public async Task<IActionResult> DismissDiscrepancy(
+        Guid id, [FromBody] DiscrepancyDecisionRequest request, CancellationToken ct)
+    {
+        await sender.Send(new DismissDiscrepancyCommand(id, request.Note ?? string.Empty), ct);
+        return NoContent();
+    }
 }
+
+public sealed record DiscrepancyDecisionRequest(string? Note);

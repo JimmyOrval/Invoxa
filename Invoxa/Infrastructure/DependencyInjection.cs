@@ -74,6 +74,7 @@ public static class DependencyInjection
         services.AddScoped<IDocumentQueries, DocumentQueries>();
         services.AddScoped<IReconciliationQueries, ReconciliationQueries>();
         services.AddScoped<IAuditLogQueries, AuditLogQueries>();
+        services.AddScoped<IDiscrepancyRepository, DiscrepancyRepository>();
         
         services.AddScoped<IAppUserRepository, AppUserRepository>();
         services.AddHostedService<AdminBootstrapper>();

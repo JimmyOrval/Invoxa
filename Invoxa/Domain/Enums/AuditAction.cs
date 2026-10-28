@@ -4,5 +4,7 @@ public enum AuditAction
 {
     FieldCorrected,
     DocumentVerified,
-    DocumentRejected
+    DocumentRejected,
+    DiscrepancyResolved,
+    DiscrepancyDismissed
 }
