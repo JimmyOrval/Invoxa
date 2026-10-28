@@ -1,4 +1,5 @@
 ﻿using Domain.Enums;
+using Domain.Exceptions;
 
 namespace Domain.Entities;
 
@@ -29,5 +30,42 @@ public class LinkDecision
         DownstreamDocumentId = downstreamDocumentId;
         Kind = kind;
         DecidedByUserId = decidedByUserId;
+    }
+
+    // A person may only decide about documents that are adjacent in the chain
+    // (PO > invoice > voucher > bank record) and only while both are Verified:
+    // Pending documents are not final yet, Closed ones are final.
+    public static void EnsureAllowed(Document upstream, Document downstream)
+    {
+        var adjacent = (upstream.Type, downstream.Type) is
+            (DocumentType.PurchaseOrder, DocumentType.Invoice)
+            or (DocumentType.Invoice, DocumentType.PaymentVoucher)
+            or (DocumentType.PaymentVoucher, DocumentType.BankStatement);
+
+        if (!adjacent)
+            throw new BusinessRuleException($"A {upstream.Type} cannot be linked to a {downstream.Type}.");
+
+        EnsureLinkable(upstream);
+        EnsureLinkable(downstream);
+    }
+
+    // A person changes their mind about a pair: the decision is replaced, never stacked.
+    public void Decide(LinkDecisionKind kind, Guid decidedByUserId)
+    {
+        if (decidedByUserId == Guid.Empty)
+            throw new ArgumentException("A decision needs the user who made it.", nameof(decidedByUserId));
+
+        Kind = kind;
+        DecidedByUserId = decidedByUserId;
+        DecidedAt = DateTimeOffset.UtcNow;
+    }
+
+    private static void EnsureLinkable(Document document)
+    {
+        if (document.Status == DocumentStatus.Closed)
+            throw new BusinessRuleException("A closed document can no longer be re-linked.");
+        if (document.Status != DocumentStatus.Verified)
+            throw new BusinessRuleException(
+                $"Only a Verified document can be linked (current status: {document.Status}).");
     }
 }

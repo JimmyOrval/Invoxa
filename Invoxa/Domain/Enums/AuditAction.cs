@@ -6,5 +6,7 @@ public enum AuditAction
     DocumentVerified,
     DocumentRejected,
     DiscrepancyResolved,
-    DiscrepancyDismissed
+    DiscrepancyDismissed,
+    DocumentsLinked,
+    DocumentsUnlinked
 }

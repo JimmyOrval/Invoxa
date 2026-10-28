@@ -29,4 +29,20 @@ internal static class TestDocuments
             ]);
         return doc;
     }
+    
+    // A Verified document of any type with every required field present (optionally Closed)
+    public static Document Verified(DocumentType type, bool closed = false)
+    {
+        var doc = new Document(Guid.NewGuid(), type, "documents/test.pdf");
+        doc.StartExtraction();
+        doc.ApplyExtractedFields(
+            vendorName: "ACME SARL", vendorTaxId: "123456",
+            documentNumber: "N-1", issueDate: new DateOnly(2026, 10, 1),
+            totalAmount: 100m, currency: Currency.USD,
+            upstreamReferenceNumber: null, checkNumber: null,
+            extraFields: null, lineItems: null);
+        doc.Verify(Guid.NewGuid());
+        if (closed) doc.Close();
+        return doc;
+    }
 }

@@ -1,7 +1,10 @@
 ﻿using Application.Common;
+using Application.Features.Reconciliation.Commands.ConfirmLink;
 using Application.Features.Reconciliation.Commands.DismissDiscrepancy;
+using Application.Features.Reconciliation.Commands.ForbidLink;
 using Application.Features.Reconciliation.Commands.ResolveDiscrepancy;
 using Application.Features.Reconciliation.Commands.RunReconciliation;
+using Application.Features.Reconciliation.Queries.GetCandidates;
 using Application.Features.Reconciliation.Queries.GetCase;
 using Application.Features.Reconciliation.Queries.ListCases;
 using Domain.Enums;
@@ -50,6 +53,33 @@ public class ReconciliationController(ISender sender) : ControllerBase
         await sender.Send(new DismissDiscrepancyCommand(id, request.Note ?? string.Empty), ct);
         return NoContent();
     }
+    
+    
+    // What could this document be linked to (upstream) or have linked to it (downstream)? Best first.
+    [HttpGet("documents/{id:guid}/candidates")]
+    public async Task<ActionResult<CandidatesDto>> GetCandidates(Guid id, CancellationToken ct)
+        => Ok(await sender.Send(new GetCandidatesQuery(id), ct));
+
+    // A person links two documents (replaces an automatic link). Ids are nullable on the wire so a missing
+    // value reaches the validator (VALIDATION_ERROR in our error shape).
+    [HttpPost("links")]
+    public async Task<IActionResult> ConfirmLink([FromBody] LinkRequest request, CancellationToken ct)
+    {
+        await sender.Send(new ConfirmLinkCommand(
+            request.UpstreamDocumentId ?? Guid.Empty, request.DownstreamDocumentId ?? Guid.Empty), ct);
+        return NoContent();
+    }
+
+    // "Unlink": these two documents must never be linked.
+    [HttpPost("unlinks")]
+    public async Task<IActionResult> ForbidLink([FromBody] LinkRequest request, CancellationToken ct)
+    {
+        await sender.Send(new ForbidLinkCommand(
+            request.UpstreamDocumentId ?? Guid.Empty, request.DownstreamDocumentId ?? Guid.Empty), ct);
+        return NoContent();
+    }
 }
 
 public sealed record DiscrepancyDecisionRequest(string? Note);
+
+public sealed record LinkRequest(Guid? UpstreamDocumentId, Guid? DownstreamDocumentId);

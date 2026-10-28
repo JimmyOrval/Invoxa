@@ -179,6 +179,9 @@ public static class ReconciliationMatcher
         return days >= 0 && days <= rule.WindowDays;
     }
 
+    // Public for the manual-link picker: the same strict vendor rule automatic linking uses.
+    public static bool AreSameVendor(ReconciliationDocument a, ReconciliationDocument b) => SameVendor(a, b);
+    
     // Stricter than the duplicate flag: a link is an automatic decision, so two different stored
     // tax IDs mean two different companies even when the names are equal. (A false flag costs a
     // glance; a false link costs a wrong reconciliation.)

@@ -84,6 +84,8 @@ public static class DependencyInjection
         services.AddScoped<IReconciliationRepository, ReconciliationRepository>();
         services.AddScoped<IReconciliationJobScheduler, HangfireReconciliationJobScheduler>();
         services.AddScoped<IReconciliationJob, ReconciliationJob>();
+        
+        services.AddScoped<ILinkDecisionRepository, LinkDecisionRepository>();
 
         return services;
     }
