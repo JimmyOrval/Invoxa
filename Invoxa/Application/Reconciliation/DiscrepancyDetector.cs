@@ -76,10 +76,6 @@ public static class DiscrepancyDetector
                 doc.Id,
                 [],
                 cited ? doc.UpstreamReferenceNumber : null));
-
-
-            findings.Add(Make(DiscrepancyType.MissingLink, LinkTypeFor(doc.Type), doc.Id, [],
-                cited ? doc.UpstreamReferenceNumber : null));
         }
 
         return findings;

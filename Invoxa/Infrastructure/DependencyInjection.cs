@@ -72,6 +72,8 @@ public static class DependencyInjection
         services.AddHangfireServer(o => o.WorkerCount = 1);
         
         services.AddScoped<IDocumentQueries, DocumentQueries>();
+        services.AddScoped<IReconciliationQueries, ReconciliationQueries>();
+        services.AddScoped<IAuditLogQueries, AuditLogQueries>();
         
         services.AddScoped<IAppUserRepository, AppUserRepository>();
         services.AddHostedService<AdminBootstrapper>();

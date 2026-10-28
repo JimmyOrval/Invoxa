@@ -1,4 +1,7 @@
-﻿using Application.Features.Reconciliation.Commands.RunReconciliation;
+﻿using Application.Common;
+using Application.Features.Reconciliation.Commands.RunReconciliation;
+using Application.Features.Reconciliation.Queries.GetCase;
+using Application.Features.Reconciliation.Queries.ListCases;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -16,4 +19,14 @@ public class ReconciliationController(ISender sender) : ControllerBase
     [Authorize(Roles = nameof(UserRole.Admin))]
     public async Task<IActionResult> Run(CancellationToken ct) =>
         Ok(await sender.Send(new RunReconciliationCommand(), ct));
+    
+    [HttpGet("cases")]
+    public async Task<ActionResult<PagedResult<CaseListItemDto>>> ListCases(
+        [FromQuery] ReconciliationStatus? status, [FromQuery] Guid? documentId,
+        [FromQuery] int page = 1, [FromQuery] int pageSize = 20, CancellationToken ct = default)
+        => Ok(await sender.Send(new ListCasesQuery(status, documentId, page, pageSize), ct));
+
+    [HttpGet("cases/{id:guid}")]
+    public async Task<ActionResult<CaseDetailDto>> GetCase(Guid id, CancellationToken ct)
+        => Ok(await sender.Send(new GetCaseQuery(id), ct));
 }
