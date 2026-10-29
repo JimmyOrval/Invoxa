@@ -31,6 +31,13 @@ public class Discrepancy
 
     public DateTimeOffset DetectedAt { get; private set; } = DateTimeOffset.UtcNow;
 
+    // AI-generated wording of the facts (what differs, never why), cached so it is paid once
+    // Tied to this row, and a row is the identity of one set of facts (fingerprint), so it can never go stale
+    public const int MaxExplanationLength = 2000;
+    public string? ExplanationText { get; private set; }
+    public ExplanationLanguage? ExplanationLanguage { get; private set; }
+    public DateTimeOffset? ExplainedAt { get; private set; }
+
     public Discrepancy(
         Guid id, Guid caseId, DiscrepancyType type, LinkType link,
         Guid documentId, Guid[] relatedDocumentIds, string? reference, string fingerprint)
@@ -62,6 +69,19 @@ public class Discrepancy
             throw new ArgumentException("A discrepancy belongs to a case.", nameof(caseId));
 
         CaseId = caseId;
+    }
+
+    // Touches only the explanation columns: it never changes the status or a human decision.
+    public void RecordExplanation(string text, ExplanationLanguage language)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+            throw new ArgumentException("An explanation needs text.", nameof(text));
+        if (text.Length > MaxExplanationLength)
+            throw new ArgumentException("The explanation is too long.", nameof(text));
+
+        ExplanationText = text;
+        ExplanationLanguage = language;
+        ExplainedAt = DateTimeOffset.UtcNow;
     }
 
     // All guards run before anything changes.

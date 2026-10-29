@@ -1,10 +1,11 @@
 ﻿using Application.Exceptions;
+using Domain.Entities;
 
 namespace Application.Explanation;
 
 public static class ExplanationResponseParser
 {
-    public const int MaxLength = 2000; // matches the planned explanation_text column
+    public const int MaxLength = Discrepancy.MaxExplanationLength; // same cap as the column
 
     /// <summary>Returns the trimmed text, or throws. An over-long answer is refused, never cut mid-sentence.</summary>
     public static string Parse(string? raw)

@@ -1,5 +1,6 @@
 ﻿using Application.Abstractions;
 using Application.Common;
+using Application.Explanation;
 using Application.Features.Reconciliation.Queries.GetCase;
 using Application.Features.Reconciliation.Queries.ListCases;
 using Application.Reconciliation;
@@ -152,4 +153,22 @@ internal sealed class ReconciliationQueries(InvoxaDbContext db) : IReconciliatio
         DocumentType.PaymentVoucher => 2,
         _ => 3
     };
+    
+        public async Task<IReadOnlyList<ExplanationDocument>> GetDocumentsForExplanationAsync(
+            IReadOnlyCollection<Guid> ids, CancellationToken ct)
+        {
+            var idList = ids.ToList();
+    
+            return
+            [
+                .. (await db.Documents
+                    .AsNoTracking()
+                    .Where(d => idList.Contains(d.Id))
+                    .Select(d => new ExplanationDocument(
+                        d.Type, d.VendorName, d.DocumentNumber, d.IssueDate, d.TotalAmount,
+                        d.Currency, d.UpstreamReferenceNumber, d.CheckNumber))
+                    .ToListAsync(ct))
+                .OrderBy(d => ChainPosition(d.Type))
+            ];
+        }
 }

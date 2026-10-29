@@ -20,6 +20,8 @@ public class DiscrepancyConfiguration : IEntityTypeConfiguration<Discrepancy>
         builder.Property(d => d.Fingerprint).IsRequired().HasMaxLength(64);
         builder.Property(d => d.ResolutionNote).HasMaxLength(500);
         builder.Property(d => d.RelatedDocumentIds).IsRequired().HasColumnType("uuid[]");
+        builder.Property(d => d.ExplanationText).HasMaxLength(Discrepancy.MaxExplanationLength);
+        builder.Property(d => d.ExplanationLanguage).HasConversion<string>().HasMaxLength(20);
 
         // Restrict, never cascade: deleting a case must not silently destroy human decisions.
         // Reconciliation has to move a discrepancy to its new case first.

@@ -37,8 +37,11 @@ public static class DiscrepancyFactsBuilder
             }
             case DiscrepancyType.DuplicateReference:
             {
-                computed.Add(new ComputedFact("documents_sharing_reference",
-                    input.Documents.Count.ToString(CultureInfo.InvariantCulture)));
+                var perType = string.Join(", ", input.Documents
+                    .GroupBy(d => d.Type)
+                    .OrderBy(g => g.Key.ToString(), StringComparer.Ordinal)
+                    .Select(g => $"{g.Key}: {g.Count().ToString(CultureInfo.InvariantCulture)}"));
+                computed.Add(new ComputedFact("documents_involved", perType));
                 break;
             }
         }

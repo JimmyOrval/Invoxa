@@ -74,4 +74,20 @@ public class DiscrepancyFactsBuilderTests
         Assert.Equal("PaymentVoucher is dated 9 day(s) before Invoice",
             facts.Computed.Single(c => c.Name == "dated_before").Value);
     }
+    
+    [Fact]
+    public void Duplicate_reference_counts_documents_per_type_so_the_upstream_is_not_mistaken_for_a_claimant()
+    {
+        var input = new ExplanationInput(DiscrepancyType.DuplicateReference, LinkType.InvoiceToPaymentVoucher, "INV-1",
+        [
+            Doc(DocumentType.Invoice, 1000m),
+                Doc(DocumentType.PaymentVoucher, 1000m),
+                Doc(DocumentType.PaymentVoucher, 1000m)
+        ]);
+
+        var facts = DiscrepancyFactsBuilder.Build(input);
+
+        Assert.Equal("Invoice: 1, PaymentVoucher: 2",
+            facts.Computed.Single(c => c.Name == "documents_involved").Value);
+    }
 }

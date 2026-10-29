@@ -1,6 +1,7 @@
 ﻿using Application.Common;
 using Application.Features.Reconciliation.Commands.ConfirmLink;
 using Application.Features.Reconciliation.Commands.DismissDiscrepancy;
+using Application.Features.Reconciliation.Commands.ExplainDiscrepancy;
 using Application.Features.Reconciliation.Commands.ForbidLink;
 using Application.Features.Reconciliation.Commands.ResolveDiscrepancy;
 using Application.Features.Reconciliation.Commands.RunReconciliation;
@@ -78,8 +79,16 @@ public class ReconciliationController(ISender sender) : ControllerBase
             request.UpstreamDocumentId ?? Guid.Empty, request.DownstreamDocumentId ?? Guid.Empty), ct);
         return NoContent();
     }
+    
+    // On-demand AI wording of the facts (what differs, never why). Both roles, any discrepancy status.
+    [HttpPost("discrepancies/{id:guid}/explain")]
+    public async Task<ActionResult<ExplanationDto>> ExplainDiscrepancy(
+        Guid id, [FromBody] ExplainRequest request, CancellationToken ct)
+        => Ok(await sender.Send(new ExplainDiscrepancyCommand(id, request.Language), ct));
 }
 
 public sealed record DiscrepancyDecisionRequest(string? Note);
 
 public sealed record LinkRequest(Guid? UpstreamDocumentId, Guid? DownstreamDocumentId);
+
+public sealed record ExplainRequest(ExplanationLanguage? Language);

@@ -1,4 +1,5 @@
 ﻿using Application.Common;
+using Application.Explanation;
 using Application.Features.Reconciliation.Queries.GetCase;
 using Application.Features.Reconciliation.Queries.ListCases;
 using Domain.Enums;
@@ -11,4 +12,8 @@ public interface IReconciliationQueries
         ReconciliationStatus? status, Guid? documentId, int page, int pageSize, CancellationToken ct);
 
     Task<CaseDetailDto?> GetCaseAsync(Guid id, CancellationToken ct);
+    
+    // Values only, in chain order: the input the AI explanation is built from.
+    Task<IReadOnlyList<ExplanationDocument>> GetDocumentsForExplanationAsync(
+        IReadOnlyCollection<Guid> ids, CancellationToken ct);
 }
