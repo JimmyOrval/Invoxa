@@ -63,6 +63,14 @@ public static class DependencyInjection
             // header, so it never lands in logged URLs
             client.DefaultRequestHeaders.Add("x-goog-api-key", o.ApiKey);
         });
+        
+        services.AddHttpClient<IDiscrepancyExplainer, GeminiDiscrepancyExplainer>((sp, client) =>
+        {
+            var o = sp.GetRequiredService<IOptions<GeminiOptions>>().Value;
+            client.BaseAddress = new Uri(o.BaseUrl);
+            client.Timeout = TimeSpan.FromSeconds(30); // a user is waiting on this request
+            client.DefaultRequestHeaders.Add("x-goog-api-key", o.ApiKey);
+        });
 
         services.AddScoped<IVendorRepository, VendorRepository>();
         services.AddScoped<IExtractionJobScheduler, HangfireExtractionJobScheduler>();

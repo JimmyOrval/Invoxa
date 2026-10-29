@@ -19,4 +19,6 @@ public static class ErrorCodes
     public const string ConfirmationRequired = "CONFIRMATION_REQUIRED";
     
     public const string ConcurrentModification = "CONCURRENT_MODIFICATION";
+    
+    public const string ExplanationUnavailable = "EXPLANATION_UNAVAILABLE";
 }
