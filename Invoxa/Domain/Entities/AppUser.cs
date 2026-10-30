@@ -1,4 +1,5 @@
 ﻿using Domain.Enums;
+using Domain.Exceptions;
 
 namespace Domain.Entities;
 
@@ -31,4 +32,27 @@ public sealed class AppUser
     public UserRole Role { get; private set; }
     public bool IsActive { get; private set; }
     public DateTimeOffset CreatedAt { get; private set; }
+    
+    // Returns true if the state changed; false if the user was already inactive (a no-op).
+    // The self-guard runs first, before anything is mutated.
+    public bool Deactivate(Guid actingUserId)
+    {
+        if (actingUserId == Id)
+            throw new BusinessRuleException("You cannot deactivate your own account.");
+
+        if (!IsActive)
+            return false;
+
+        IsActive = false;
+        return true;
+    }
+
+    public bool Activate()
+    {
+        if (IsActive)
+            return false;
+
+        IsActive = true;
+        return true;
+    }
 }

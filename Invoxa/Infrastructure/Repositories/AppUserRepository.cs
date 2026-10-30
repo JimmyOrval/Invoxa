@@ -15,4 +15,7 @@ public sealed class AppUserRepository(InvoxaDbContext db) : IAppUserRepository
 
     public Task SaveChangesAsync(CancellationToken ct)
         => db.SaveChangesAsync(ct);
+    
+    public Task<AppUser?> GetAsync(Guid id, CancellationToken ct)
+        => db.Set<AppUser>().FirstOrDefaultAsync(u => u.Id == id, ct);
 }

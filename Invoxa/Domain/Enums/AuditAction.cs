@@ -8,5 +8,7 @@ public enum AuditAction
     DiscrepancyResolved,
     DiscrepancyDismissed,
     DocumentsLinked,
-    DocumentsUnlinked
+    DocumentsUnlinked,
+    UserDeactivated,
+    UserActivated
 }

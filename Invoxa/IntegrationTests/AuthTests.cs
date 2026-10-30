@@ -3,6 +3,7 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using Application.Abstractions;
 using Application.Features.Users;
+using Application.Features.Users.Queries.ListUsers;
 using Domain.Enums;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Presentation.Auth;
@@ -67,5 +68,15 @@ public class AppUserClaimsTransformationTests
     {
         public Task<AppUserDto?> FindByFirebaseUidAsync(string firebaseUid, CancellationToken ct) =>
             Task.FromResult(user);
+
+        public async Task<AppUserDto?> GetByIdAsync(Guid id, CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
+
+        public async Task<IReadOnlyList<UserListItemDto>> ListAsync(CancellationToken ct)
+        {
+            throw new NotImplementedException();
+        }
     }
 }
