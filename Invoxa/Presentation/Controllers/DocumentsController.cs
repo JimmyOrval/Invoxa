@@ -1,6 +1,7 @@
 ﻿using Application.Common;
 using Application.Features.Documents.Commands.CorrectField;
 using Application.Features.Documents.Commands.RejectDocument;
+using Application.Features.Documents.Commands.ReopenDocument;
 using Application.Features.Documents.Commands.RetryExtraction;
 using Application.Features.Documents.Commands.UploadDocument;
 using Application.Features.Documents.Commands.VerifyDocument;
@@ -93,8 +94,20 @@ public class DocumentsController(ISender sender) : ControllerBase
         await sender.Send(new RetryExtractionCommand(id), ct);
         return Accepted();
     }
+    
+        [HttpPost("{id:guid}/reopen")]
+        [Authorize(Roles = nameof(UserRole.Admin))]
+        public async Task<IActionResult> Reopen(
+            Guid id, [FromBody] ReopenDocumentRequest request, CancellationToken ct)
+        {
+            // Same wire pattern as reject: a missing reason reaches the validator (VALIDATION_ERROR).
+            await sender.Send(new ReopenDocumentCommand(id, request.Reason ?? string.Empty), ct);
+            return NoContent();
+        }
 }
 
 public sealed record CorrectFieldRequest(string? Value, bool ConfirmLargeChange = false);
 
 public sealed record RejectDocumentRequest(string? Reason);
+
+public sealed record ReopenDocumentRequest(string? Reason);

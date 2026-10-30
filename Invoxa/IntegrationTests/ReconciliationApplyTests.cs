@@ -177,6 +177,49 @@ public class ReconciliationApplyTests(WebApplicationFactory<Program> factory)
         Assert.Equal(DiscrepancyStatus.Resolved, fresh.Status);
         Assert.Equal("first", fresh.ResolutionNote);
     }
+    
+        [Fact]
+        public async Task Reopening_a_document_never_deletes_a_human_decision_and_the_decision_returns_with_it()
+        {
+            var vendorId = await SeedVendor();
+            var invoice = await SeedDocument(vendorId, DocumentType.Invoice, number: $"IT-INV-{_tag}");
+            var voucher = await SeedDocument(
+                vendorId, DocumentType.PaymentVoucher, upstream: $"IT-INV-{_tag}", day: 5);
+            var storedCase = await SeedCase(invoice: invoice.Id, voucher: voucher.Id);
+            var decided = await SeedDiscrepancy(storedCase.Id, voucher.Id, resolved: true);
+    
+            // an admin reopens the voucher: it leaves reconciliation on the next run
+            await ChangeDocumentAsync(voucher.Id, d => d.Reopen());
+            await ApplyAsync(await PlanAsync(invoice.Id, voucher.Id));
+    
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<InvoxaDbContext>();
+    
+                var dormant = await db.Set<Discrepancy>().SingleAsync(d => d.Id == decided.Id);
+                Assert.Null(dormant.CaseId);
+                Assert.Equal(DiscrepancyStatus.Resolved, dormant.Status);
+                Assert.Equal("integration test", dormant.ResolutionNote);
+    
+                var remaining = await db.Set<ReconciliationCase>().SingleAsync(c => c.Id == storedCase.Id);
+                Assert.Equal(invoice.Id, remaining.InvoiceId);
+                Assert.Null(remaining.PaymentVoucherId);
+            }
+    
+            // verified again: the decision goes back to the case and nothing is raised a second time
+            await ChangeDocumentAsync(voucher.Id, d => d.Verify(vendorId));
+            await ApplyAsync(await PlanAsync(invoice.Id, voucher.Id));
+    
+            await using (var scope = factory.Services.CreateAsyncScope())
+            {
+                var db = scope.ServiceProvider.GetRequiredService<InvoxaDbContext>();
+    
+                var back = await db.Set<Discrepancy>().SingleAsync(d => d.Id == decided.Id);
+                Assert.Equal(storedCase.Id, back.CaseId);
+                Assert.Equal(DiscrepancyStatus.Resolved, back.Status);
+                Assert.Equal(1, await db.Set<Discrepancy>().CountAsync(d => d.DocumentId == voucher.Id));
+            }
+        }
 
     // helpers:
 
@@ -267,6 +310,17 @@ public class ReconciliationApplyTests(WebApplicationFactory<Program> factory)
 
         _caseIds.Add(storedCase.Id);
         return storedCase;
+    }
+    
+    // Loads a seeded document, applies a domain method to it and saves, like a handler would.
+    private async Task ChangeDocumentAsync(Guid id, Action<Document> change)
+    {
+        await using var scope = factory.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<InvoxaDbContext>();
+
+        var document = await db.Documents.SingleAsync(d => d.Id == id);
+        change(document);
+        await db.SaveChangesAsync();
     }
 
     private async Task<Discrepancy> SeedDiscrepancy(Guid caseId, Guid documentId, bool resolved = false)

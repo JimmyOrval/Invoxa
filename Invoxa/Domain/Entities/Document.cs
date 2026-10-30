@@ -221,6 +221,22 @@ public class Document
         Status = DocumentStatus.Closed;
     }
     
+        // Admin correction for a document that was verified by mistake. Only a Verified document can go back
+        // to review: a Closed one is final (its whole chain was reconciled) and only reconciliation closes documents.
+        // The vendor link is cleared so "VendorId is set only at Verify" keeps holding; the Vendor row itself stays.
+        // Extraction status and field reviews are untouched, so the document is correctable again.
+        public void Reopen()
+        {
+            if (Status == DocumentStatus.Closed)
+                throw new BusinessRuleException("A Closed document is final and cannot be reopened.");
+            if (Status != DocumentStatus.Verified)
+                throw new BusinessRuleException($"Only a Verified document can be reopened (current status: {Status}).");
+    
+            Status = DocumentStatus.Pending;
+            VendorId = null;
+            Vendor = null;
+        }
+    
     // if AI says the type is not what we selected
     public void RejectFromExtraction(string reason)
     {

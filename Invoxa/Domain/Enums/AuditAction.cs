@@ -10,5 +10,6 @@ public enum AuditAction
     DocumentsLinked,
     DocumentsUnlinked,
     UserDeactivated,
-    UserActivated
+    UserActivated,
+    DocumentReopened
 }
