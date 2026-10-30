@@ -140,4 +140,15 @@ public class CandidateFinderTests
         Assert.Empty(forPo.Upstream);
         Assert.Equal(invoice.Id, Assert.Single(forPo.Downstream).Document.Id);
     }
+    
+    [Fact]
+    public void Two_Other_currency_documents_with_equal_amounts_are_never_flagged_as_the_same_amount()
+    {
+        var voucher = Doc(DocumentType.PaymentVoucher, amount: 1000m, currency: Currency.Other, day: 10);
+        var invoice = Doc(DocumentType.Invoice, number: "I", amount: 1000m, currency: Currency.Other, day: 0);
+
+        var candidate = Assert.Single(CandidateFinder.Find(voucher.Id, Snapshot([voucher, invoice])).Upstream);
+
+        Assert.False(candidate.AmountMatches);
+    }
 }

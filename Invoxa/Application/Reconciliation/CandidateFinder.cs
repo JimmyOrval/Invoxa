@@ -57,7 +57,10 @@ public static class CandidateFinder
                     .Select(d => new LinkCandidate(
                         d,
                         ReconciliationMatcher.AreSameVendor(d, subject),
-                        d.TotalAmount == subject.TotalAmount && d.Currency == subject.Currency,
+                        // Other is a catch-all (EUR, GBP, ...): two Other amounts are never shown to be the same money.
+                        d.Currency != Currency.Other
+                        && d.TotalAmount == subject.TotalAmount
+                        && d.Currency == subject.Currency,
                         candidatesAreUpstream
                             ? subject.IssueDate.DayNumber - d.IssueDate.DayNumber
                             : d.IssueDate.DayNumber - subject.IssueDate.DayNumber,

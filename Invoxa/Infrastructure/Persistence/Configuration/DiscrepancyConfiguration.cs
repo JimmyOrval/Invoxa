@@ -23,8 +23,9 @@ public class DiscrepancyConfiguration : IEntityTypeConfiguration<Discrepancy>
         builder.Property(d => d.ExplanationText).HasMaxLength(Discrepancy.MaxExplanationLength);
         builder.Property(d => d.ExplanationLanguage).HasConversion<string>().HasMaxLength(20);
 
-        // Restrict, never cascade: deleting a case must not silently destroy human decisions.
-        // Reconciliation has to move a discrepancy to its new case first.
+        // Restrict, never cascade: deleting a case must not silently destroy human decisions
+        // Reconciliation has to move or detach a discrepancy first. case_id is nullable on purpose:
+        // a decided discrepancy whose anchor was reopened is dormant (no case) until the anchor returns
         builder.HasOne<ReconciliationCase>().WithMany().HasForeignKey(d => d.CaseId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Document>().WithMany().HasForeignKey(d => d.DocumentId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<AppUser>().WithMany().HasForeignKey(d => d.ResolvedByUserId).OnDelete(DeleteBehavior.Restrict);

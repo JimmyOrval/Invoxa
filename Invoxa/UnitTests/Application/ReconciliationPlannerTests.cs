@@ -178,4 +178,48 @@ public class ReconciliationPlannerTests
         Assert.Equal(1, slots.Count(s => s.HasValue)); // the other document left this case
         Assert.Empty(plan.CasesToDelete);
     }
+    
+        [Fact]
+    public void A_decided_discrepancy_whose_anchor_left_reconciliation_goes_dormant_and_stays_dormant()
+    {
+        var invoice = Doc(DocumentType.Invoice, number: "INV-1");
+        var reopenedVoucherId = Guid.NewGuid(); // reopened: no longer part of the input
+        var stored = new StoredCase(
+            Guid.NewGuid(), null, invoice.Id, reopenedVoucherId, null, ReconciliationStatus.HasDiscrepancy);
+        var decision = new StoredDiscrepancy(
+            Guid.NewGuid(), stored.Id, reopenedVoucherId, "old-facts", DiscrepancyStatus.Dismissed);
+
+        var plan = Run([invoice], [stored], [decision]);
+
+        Assert.Empty(plan.DiscrepanciesToRemove);
+        var move = Assert.Single(plan.DiscrepanciesToMove);
+        Assert.Equal(decision.Id, move.DiscrepancyId);
+        Assert.Null(move.CaseId);
+
+        // once stored as dormant, a second run changes nothing
+        var dormant = new StoredDiscrepancy(
+            decision.Id, null, reopenedVoucherId, "old-facts", DiscrepancyStatus.Dismissed);
+        var second = Run([invoice], [ToStored(Assert.Single(plan.Cases))], [dormant]);
+
+        Assert.True(second.IsEmpty);
+    }
+
+    [Fact]
+    public void A_dormant_decision_is_reattached_when_the_same_facts_return_and_is_never_raised_again()
+    {
+        var (invoice, voucher, bank) = Chain(voucherAmount: 950m, bankAmount: 950m);
+        ReconciliationDocument[] docs = [invoice, voucher, bank];
+        var first = Run(docs);
+        var finding = Assert.Single(first.DiscrepanciesToAdd).Finding;
+        var dormant = new StoredDiscrepancy(
+            Guid.NewGuid(), null, finding.DocumentId, finding.Fingerprint, DiscrepancyStatus.Resolved);
+
+        var plan = Run(docs, [ToStored(first.Cases[0])], [dormant]);
+
+        Assert.Empty(plan.DiscrepanciesToAdd);
+        Assert.Empty(plan.DiscrepanciesToRemove);
+        var move = Assert.Single(plan.DiscrepanciesToMove);
+        Assert.Equal(dormant.Id, move.DiscrepancyId);
+        Assert.Equal(first.Cases[0].CaseId, move.CaseId);
+    }
 }

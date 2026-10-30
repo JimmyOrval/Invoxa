@@ -7,7 +7,10 @@ namespace Domain.Entities;
 public class Discrepancy
 {
     public Guid Id { get; private set; }
-    public Guid CaseId { get; private set; }
+    
+    // Null = dormant: a decided discrepancy whose anchor document was reopened. It keeps its decision
+    // and goes back to a case when the anchor is verified again. An Open discrepancy always has a case.
+    public Guid? CaseId { get; private set; }
 
     public DiscrepancyType Type { get; private set; }
     public LinkType Link { get; private set; }
@@ -39,7 +42,7 @@ public class Discrepancy
     public DateTimeOffset? ExplainedAt { get; private set; }
 
     public Discrepancy(
-        Guid id, Guid caseId, DiscrepancyType type, LinkType link,
+        Guid id, Guid? caseId, DiscrepancyType type, LinkType link,
         Guid documentId, Guid[] relatedDocumentIds, string? reference, string fingerprint)
     {
         if (id == Guid.Empty) throw new ArgumentException("A discrepancy needs an id.", nameof(id));
@@ -53,7 +56,7 @@ public class Discrepancy
         Type = type;
         Link = link;
         DocumentId = documentId;
-        RelatedDocumentIds = relatedDocumentIds.ToArray();
+        RelatedDocumentIds = [.. relatedDocumentIds];
         Reference = reference;
         Fingerprint = fingerprint;
     }
@@ -69,6 +72,15 @@ public class Discrepancy
             throw new ArgumentException("A discrepancy belongs to a case.", nameof(caseId));
 
         CaseId = caseId;
+    }
+    
+    // Reconciliation detaches a human decision when its anchor leaves reconciliation, instead of deleting it.
+    public void Detach()
+    {
+        if (Status == DiscrepancyStatus.Open)
+            throw new BusinessRuleException("An Open discrepancy cannot be detached from its case.");
+
+        CaseId = null;
     }
 
     // Touches only the explanation columns: it never changes the status or a human decision.

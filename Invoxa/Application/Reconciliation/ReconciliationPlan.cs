@@ -7,8 +7,9 @@ public sealed record StoredCase(
     Guid Id, Guid? PurchaseOrderId, Guid? InvoiceId, Guid? PaymentVoucherId, Guid? BankStatementId,
     ReconciliationStatus Status);
 
+// CaseId is null for a dormant decision (its anchor document was reopened)
 public sealed record StoredDiscrepancy(
-    Guid Id, Guid CaseId, Guid DocumentId, string Fingerprint, DiscrepancyStatus Status);
+    Guid Id, Guid? CaseId, Guid DocumentId, string Fingerprint, DiscrepancyStatus Status);
 
 // A case that is new or changed (slots or status). Unchanged cases are not listed.
 public sealed record PlannedCase(
@@ -18,7 +19,8 @@ public sealed record PlannedCase(
 
 public sealed record PlannedDiscrepancy(Guid CaseId, DiscrepancyFinding Finding);
 
-public sealed record DiscrepancyMove(Guid DiscrepancyId, Guid CaseId);
+// CaseId null = detach (the decision goes dormant); otherwise re-home it to that case
+public sealed record DiscrepancyMove(Guid DiscrepancyId, Guid? CaseId);
 
 // The difference between the computed state and the stored state. An empty plan means "nothing to do".
 public sealed record ReconciliationPlan(

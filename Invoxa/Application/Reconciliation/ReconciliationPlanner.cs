@@ -69,9 +69,11 @@ public static class ReconciliationPlanner
                 if (home != leftover.CaseId)
                     toMove.Add(new DiscrepancyMove(leftover.Id, home));
             }
-            else
+            else if (leftover.CaseId is not null)
             {
-                toRemove.Add(leftover.Id); // its anchor document is no longer part of reconciliation
+                // The anchor is not part of reconciliation right now (it was reopened). A human decision is
+                // never deleted: it goes dormant and is re-homed when the anchor is verified again.
+                toMove.Add(new DiscrepancyMove(leftover.Id, null));
             }
         }
 

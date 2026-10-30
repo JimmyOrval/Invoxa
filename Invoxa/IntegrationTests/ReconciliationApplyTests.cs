@@ -206,7 +206,8 @@ public class ReconciliationApplyTests(WebApplicationFactory<Program> factory)
                 .Any(s => s.HasValue && ids.Contains(s.Value))).ToList();
         var caseIds = cases.Select(c => c.Id).ToHashSet();
         var discrepancies = all.Discrepancies
-            .Where(d => caseIds.Contains(d.CaseId) || ids.Contains(d.DocumentId)).ToList();
+            .Where(d => d.CaseId.HasValue && caseIds.Contains(d.CaseId.Value)
+                        || ids.Contains(d.DocumentId)).ToList();
 
         var matching = ReconciliationMatcher.Match(docs);
         return ReconciliationPlanner.Plan(
@@ -318,7 +319,7 @@ public class ReconciliationApplyTests(WebApplicationFactory<Program> factory)
             .ToListAsync();
 
         await db.Set<Discrepancy>()
-            .Where(d => caseIds.Contains(d.CaseId) || documentIds.Contains(d.DocumentId))
+            .Where(d => d.CaseId.HasValue && caseIds.Contains(d.CaseId.Value) || documentIds.Contains(d.DocumentId))
             .ExecuteDeleteAsync();
         await db.Set<ReconciliationCase>().Where(c => caseIds.Contains(c.Id)).ExecuteDeleteAsync();
         await db.Documents.Where(d => documentIds.Contains(d.Id)).ExecuteDeleteAsync();

@@ -115,7 +115,14 @@ public class ReconciliationRepository(InvoxaDbContext db) : IReconciliationRepos
                     .ToDictionaryAsync(d => d.Id, ct);
 
                 foreach (var move in plan.DiscrepanciesToMove)
-                    discrepancies[move.DiscrepancyId].MoveToCase(move.CaseId);
+                {
+                    var discrepancy = discrepancies[move.DiscrepancyId];
+                    if (move.CaseId is { } caseId)
+                        discrepancy.MoveToCase(caseId);
+                    else
+                        discrepancy.Detach();
+                }
+                
                 foreach (var id in plan.DiscrepanciesToRemove)
                     db.Set<Discrepancy>().Remove(discrepancies[id]);
 
