@@ -13,9 +13,9 @@ public sealed class ForbidLinkCommandHandler(
 {
     public async Task Handle(ForbidLinkCommand request, CancellationToken ct)
     {
-        var upstream = await documents.GetForExtractionAsync(request.UpstreamDocumentId, ct)
+        var upstream = await documents.GetTrackedAsync(request.UpstreamDocumentId, ct)
                        ?? throw new NotFoundException("Document", request.UpstreamDocumentId);
-        var downstream = await documents.GetForExtractionAsync(request.DownstreamDocumentId, ct)
+        var downstream = await documents.GetTrackedAsync(request.DownstreamDocumentId, ct)
                          ?? throw new NotFoundException("Document", request.DownstreamDocumentId);
 
         LinkDecision.EnsureAllowed(upstream, downstream);

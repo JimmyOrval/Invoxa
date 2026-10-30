@@ -28,7 +28,7 @@ public class VerifyDocumentReconciliationTriggerTests
     public async Task Verify_enqueues_reconciliation_only_after_the_commit()
     {
         var doc = TestDocuments.ExtractedInvoice();
-        _docs.GetForExtractionAsync(doc.Id, Arg.Any<CancellationToken>()).Returns(doc);
+        _docs.GetTrackedAsync(doc.Id, Arg.Any<CancellationToken>()).Returns(doc);
 
         await Handler().Handle(new VerifyDocumentCommand(doc.Id), CancellationToken.None);
 
@@ -44,7 +44,7 @@ public class VerifyDocumentReconciliationTriggerTests
     {
         // Extraction never completed, so Verify must be refused.
         var doc = new Document(Guid.NewGuid(), DocumentType.Invoice, "documents/x.pdf");
-        _docs.GetForExtractionAsync(doc.Id, Arg.Any<CancellationToken>()).Returns(doc);
+        _docs.GetTrackedAsync(doc.Id, Arg.Any<CancellationToken>()).Returns(doc);
 
         await Assert.ThrowsAsync<BusinessRuleException>(
             () => Handler().Handle(new VerifyDocumentCommand(doc.Id), CancellationToken.None));

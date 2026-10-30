@@ -16,7 +16,7 @@ public sealed class VerifyDocumentCommandHandler(
 {
     public async Task Handle(VerifyDocumentCommand request, CancellationToken ct)
     {
-        var document = await documents.GetForExtractionAsync(request.DocumentId, ct)
+        var document = await documents.GetTrackedAsync(request.DocumentId, ct)
                        ?? throw new NotFoundException("Document", request.DocumentId);
 
         // Refuse before touching master data. This also guarantees VendorName is present.

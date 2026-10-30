@@ -6,7 +6,7 @@ public interface IDocumentRepository
 {
     Task AddAsync(Document document, CancellationToken ct);
     Task SaveChangesAsync(CancellationToken ct);
-    Task<Document?> GetForExtractionAsync(
+    Task<Document?> GetTrackedAsync(
         Guid documentId,
         CancellationToken ct);
 }

@@ -14,7 +14,7 @@ public sealed class CorrectFieldCommandHandler(
     public async Task Handle(CorrectFieldCommand request, CancellationToken ct)
     {
         // Name says "extraction" but it is simply the tracked document with its reviews.
-        var document = await documents.GetForExtractionAsync(request.DocumentId, ct)
+        var document = await documents.GetTrackedAsync(request.DocumentId, ct)
                        ?? throw new NotFoundException("Document", request.DocumentId);
 
         var userId = currentUser.UserId;

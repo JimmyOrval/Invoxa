@@ -10,7 +10,7 @@ public sealed class RetryExtractionCommandHandler(
 {
     public async Task Handle(RetryExtractionCommand request, CancellationToken ct)
     {
-        var document = await documents.GetForExtractionAsync(request.DocumentId, ct)
+        var document = await documents.GetTrackedAsync(request.DocumentId, ct)
                        ?? throw new NotFoundException("Document", request.DocumentId);
 
         document.RetryExtraction();   // domain: only a Failed extraction on a Pending document

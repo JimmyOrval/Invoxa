@@ -19,7 +19,7 @@ public class CorrectFieldCommandHandlerTests
     {
         var currentUser = Substitute.For<ICurrentUser>();
         currentUser.UserId.Returns(_userId);
-        _documents.GetForExtractionAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
+        _documents.GetTrackedAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
         _sut = new CorrectFieldCommandHandler(_documents, _audit, currentUser);
     }
 

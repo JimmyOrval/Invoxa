@@ -25,7 +25,7 @@ public class DocumentRepository(InvoxaDbContext db) : IDocumentRepository
         }
     }
 
-    public Task<Document?> GetForExtractionAsync(
+    public Task<Document?> GetTrackedAsync(
         Guid id, CancellationToken ct)
     {
         return db.Documents.Include(d

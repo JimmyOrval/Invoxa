@@ -15,7 +15,7 @@ public class RetryExtractionCommandHandlerTests
 
     public RetryExtractionCommandHandlerTests()
     {
-        _docs.GetForExtractionAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
+        _docs.GetTrackedAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
     }
 
     private RetryExtractionCommandHandler Handler() => new(_docs, _scheduler);

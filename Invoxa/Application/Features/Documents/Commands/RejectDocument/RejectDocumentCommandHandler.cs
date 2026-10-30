@@ -12,7 +12,7 @@ public sealed class RejectDocumentCommandHandler(
 {
     public async Task Handle(RejectDocumentCommand request, CancellationToken ct)
     {
-        var document = await documents.GetForExtractionAsync(request.DocumentId, ct)
+        var document = await documents.GetTrackedAsync(request.DocumentId, ct)
                        ?? throw new NotFoundException("Document", request.DocumentId);
 
         var reason = request.Reason.Trim();

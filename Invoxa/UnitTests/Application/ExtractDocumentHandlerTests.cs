@@ -19,7 +19,7 @@ public class ExtractDocumentHandlerTests
 
     public ExtractDocumentHandlerTests()
     {
-        _docs.GetForExtractionAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
+        _docs.GetTrackedAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
         _storage.DownloadAsync("documents/a.pdf", Arg.Any<CancellationToken>())
             .Returns([1, 2, 3]);
     }

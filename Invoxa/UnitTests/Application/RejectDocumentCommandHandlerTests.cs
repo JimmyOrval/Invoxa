@@ -16,7 +16,7 @@ public class RejectDocumentCommandHandlerTests
     public RejectDocumentCommandHandlerTests()
     {
         _user.UserId.Returns(Guid.NewGuid());
-        _docs.GetForExtractionAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
+        _docs.GetTrackedAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
     }
 
     [Fact]

@@ -37,7 +37,7 @@ public class UploadDocumentHandlerTests
                 f.Calls.Add("save");
                 return f.FailSave ? throw new InvalidOperationException("db down") : Task.CompletedTask;
             }
-            public Task<Document?> GetForExtractionAsync(
+            public Task<Document?> GetTrackedAsync(
                 Guid id,
                 CancellationToken t)
             {

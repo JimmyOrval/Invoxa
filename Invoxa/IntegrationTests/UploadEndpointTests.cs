@@ -69,7 +69,7 @@ public class UploadEndpointTests(WebApplicationFactory<Program> factory)
     {
         public Task AddAsync(Document d, CancellationToken t) => Task.CompletedTask;
         public Task SaveChangesAsync(CancellationToken t) => Task.CompletedTask;
-        public Task<Document?> GetForExtractionAsync(
+        public Task<Document?> GetTrackedAsync(
             Guid id,
             CancellationToken t)
             => Task.FromResult<Document?>(null);

@@ -22,8 +22,8 @@ public class LinkDecisionCommandHandlerTests
     public LinkDecisionCommandHandlerTests()
     {
         _user.UserId.Returns(Guid.NewGuid());
-        _docs.GetForExtractionAsync(_invoice.Id, Arg.Any<CancellationToken>()).Returns(_invoice);
-        _docs.GetForExtractionAsync(_voucher.Id, Arg.Any<CancellationToken>()).Returns(_voucher);
+        _docs.GetTrackedAsync(_invoice.Id, Arg.Any<CancellationToken>()).Returns(_invoice);
+        _docs.GetTrackedAsync(_voucher.Id, Arg.Any<CancellationToken>()).Returns(_voucher);
         _decisions.FindPairAsync(Arg.Any<Guid>(), Arg.Any<Guid>(),
                 Arg.Any<CancellationToken>())
             .Returns((LinkDecision?)null);
@@ -126,7 +126,7 @@ public class LinkDecisionCommandHandlerTests
     public async Task A_closed_document_cannot_be_linked_or_unlinked_and_nothing_changes()
     {
         var closedInvoice = TestDocuments.Verified(DocumentType.Invoice, closed: true);
-        _docs.GetForExtractionAsync(closedInvoice.Id, Arg.Any<CancellationToken>()).Returns(closedInvoice);
+        _docs.GetTrackedAsync(closedInvoice.Id, Arg.Any<CancellationToken>()).Returns(closedInvoice);
 
         await Assert.ThrowsAsync<BusinessRuleException>(() =>
             ConfirmHandler().Handle(new ConfirmLinkCommand(closedInvoice.Id, _voucher.Id),

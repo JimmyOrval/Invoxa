@@ -33,13 +33,13 @@ public class ConcurrencyTests(WebApplicationFactory<Program> factory)
             // a background job loads the document and holds on to its copy ...
             await using var jobScope = factory.Services.CreateAsyncScope();
             var jobRepo = jobScope.ServiceProvider.GetRequiredService<IDocumentRepository>();
-            var stale = await jobRepo.GetForExtractionAsync(id, CancellationToken.None);
+            var stale = await jobRepo.GetTrackedAsync(id, CancellationToken.None);
 
             // ... while a reviewer rejects the document in another request
             await using (var humanScope = factory.Services.CreateAsyncScope())
             {
                 var humanRepo = humanScope.ServiceProvider.GetRequiredService<IDocumentRepository>();
-                var current = await humanRepo.GetForExtractionAsync(id, CancellationToken.None);
+                var current = await humanRepo.GetTrackedAsync(id, CancellationToken.None);
                 current!.Reject("wrong document");
                 await humanRepo.SaveChangesAsync(CancellationToken.None);
             }
@@ -53,7 +53,7 @@ public class ConcurrencyTests(WebApplicationFactory<Program> factory)
             await using var checkScope = factory.Services.CreateAsyncScope();
             var fresh = await checkScope.ServiceProvider
                 .GetRequiredService<IDocumentRepository>()
-                .GetForExtractionAsync(id, CancellationToken.None);
+                .GetTrackedAsync(id, CancellationToken.None);
             Assert.Equal(DocumentStatus.Rejected, fresh!.Status);
             Assert.Equal(ExtractionStatus.Queued, fresh.ExtractionStatus);   // the job's change never landed
         }

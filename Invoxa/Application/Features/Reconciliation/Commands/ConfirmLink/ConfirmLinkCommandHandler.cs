@@ -14,9 +14,9 @@ public sealed class ConfirmLinkCommandHandler(
 {
     public async Task Handle(ConfirmLinkCommand request, CancellationToken ct)
     {
-        var upstream = await documents.GetForExtractionAsync(request.UpstreamDocumentId, ct)
+        var upstream = await documents.GetTrackedAsync(request.UpstreamDocumentId, ct)
                        ?? throw new NotFoundException("Document", request.UpstreamDocumentId);
-        var downstream = await documents.GetForExtractionAsync(request.DownstreamDocumentId, ct)
+        var downstream = await documents.GetTrackedAsync(request.DownstreamDocumentId, ct)
                          ?? throw new NotFoundException("Document", request.DownstreamDocumentId);
 
         // Adjacent types, both Verified. Refuses before anything is staged.

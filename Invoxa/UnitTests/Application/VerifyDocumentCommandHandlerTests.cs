@@ -19,7 +19,7 @@ public class VerifyDocumentCommandHandlerTests
     public VerifyDocumentCommandHandlerTests()
     {
         _user.UserId.Returns(_userId);
-        _docs.GetForExtractionAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
+        _docs.GetTrackedAsync(_doc.Id, Arg.Any<CancellationToken>()).Returns(_doc);
         _vendors.FindAsync(Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
             .Returns((Vendor?)null);
     }

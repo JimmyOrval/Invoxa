@@ -18,7 +18,7 @@ public class ExtractDocumentCommandHandler(
 {
     public async Task Handle(ExtractDocumentCommand request, CancellationToken ct)
     {
-        var doc = await documents.GetForExtractionAsync(request.DocumentId, ct);
+        var doc = await documents.GetTrackedAsync(request.DocumentId, ct);
         if (doc is null)
         {
             logger.LogWarning("Extraction skipped: document {DocumentId} no longer exists", request.DocumentId);
