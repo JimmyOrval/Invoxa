@@ -1,6 +1,7 @@
 ﻿using Application.Abstractions;
 using Application.Common;
 using Application.Explanation;
+using Application.Features.Reconciliation.Commands.ExplainDiscrepancy;
 using Application.Features.Reconciliation.Queries.GetCase;
 using Application.Features.Reconciliation.Queries.ListCases;
 using Application.Reconciliation;
@@ -135,7 +136,16 @@ internal sealed class ReconciliationQueries(InvoxaDbContext db) : IReconciliatio
                 d.Id, d.Type, d.Link, d.Status, d.DocumentId, d.RelatedDocumentIds, d.Reference,
                 d.ResolutionNote, d.ResolvedByUserId,
                 d.ResolvedByUserId is { } userId ? userNames.GetValueOrDefault(userId) : null,
-                d.ResolvedAt, d.DetectedAt))
+                d.ResolvedAt, d.DetectedAt,
+                // all three columns are written together by RecordExplanation, so they are all present or all null
+                d is
+                {
+                    ExplanationText: { } text,
+                    ExplanationLanguage: { } language,
+                    ExplainedAt: { } explainedAt
+                }
+                    ? new ExplanationDto(text, language, explainedAt)
+                    : null))
             .ToList();
 
         return new CaseDetailDto(storedCase.Id, storedCase.Status, storedCase.CreatedAt, documents, links, discrepancies);

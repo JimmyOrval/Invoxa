@@ -172,4 +172,28 @@ public class DiscrepancyDetectorTests
         Assert.Equal(first.Fingerprint, again.Fingerprint);
         Assert.NotEqual(first.Fingerprint, changed.Fingerprint);
     }
+    
+    [Fact]
+    public void A_linked_pair_in_the_Other_currency_is_reported_even_when_the_amounts_are_equal()
+    {
+        var invoice = Doc(DocumentType.Invoice, number: "INV-1", amount: 1000m, currency: Currency.Other);
+        var voucher = Doc(DocumentType.PaymentVoucher, upstream: "INV-1", amount: 1000m,
+            currency: Currency.Other, day: 5);
+
+        var finding = Assert.Single(Run(invoice, voucher));
+
+        Assert.Equal(DiscrepancyType.AmountMismatch, finding.Type);
+        Assert.Equal(LinkType.InvoiceToPaymentVoucher, finding.Link);
+        Assert.Equal(voucher.Id, finding.DocumentId);
+    }
+
+    [Fact]
+    public void A_PO_and_its_invoice_in_the_Other_currency_are_still_not_compared()
+    {
+        var po = Doc(DocumentType.PurchaseOrder, number: "PO-1", amount: 1000m, currency: Currency.Other);
+        var invoice = Doc(DocumentType.Invoice, number: "INV-1", upstream: "PO-1", amount: 1000m,
+            currency: Currency.Other, day: 5);
+
+        Assert.Empty(Run(po, invoice));
+    }
 }

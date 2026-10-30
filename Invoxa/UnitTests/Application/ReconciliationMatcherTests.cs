@@ -214,4 +214,29 @@ public class ReconciliationMatcherTests
         Assert.Equal(LinkBasis.Reference, match.Basis);
         Assert.Equal(2, match.UpstreamCandidateIds.Count);
     }
+    
+        [Fact]
+        public void Two_Other_currency_documents_with_equal_amounts_are_never_fallback_linked()
+        {
+            // EUR on one, GBP on the other would both be stored as Other: the fallback must not treat them as equal
+            var invoice = Doc(DocumentType.Invoice, number: "INV-1", currency: Currency.Other);
+            var voucher = Doc(DocumentType.PaymentVoucher, day: 5, currency: Currency.Other); // no reference
+    
+            var result = ReconciliationMatcher.Match([invoice, voucher]);
+    
+            Assert.Empty(result.Links);
+            Assert.Empty(result.Ambiguous);
+        }
+    
+        [Fact]
+        public void An_Other_currency_pair_still_links_by_a_stated_reference()
+        {
+            var invoice = Doc(DocumentType.Invoice, number: "INV-1", currency: Currency.Other);
+            var voucher = Doc(DocumentType.PaymentVoucher, upstream: "INV-1", day: 5, currency: Currency.Other);
+    
+            var result = ReconciliationMatcher.Match([invoice, voucher]);
+    
+            var link = Assert.Single(result.Links);
+            Assert.Equal(LinkBasis.Reference, link.Basis);
+        }
 }

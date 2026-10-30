@@ -172,7 +172,11 @@ public static class ReconciliationMatcher
 
     private static bool IsFallbackMatch(Rule rule, ReconciliationDocument up, ReconciliationDocument down)
     {
-        if (up.Currency != down.Currency || up.TotalAmount != down.TotalAmount) return false;
+        // Other is a catch-all (EUR, GBP, ...): two "Other" amounts are not shown to be the same money,
+        // so such a pair is never auto-linked by amount. (A stated reference still links it.)
+        if (up.Currency == Currency.Other
+            || up.Currency != down.Currency
+            || up.TotalAmount != down.TotalAmount) return false;
         if (!SameVendor(up, down)) return false;
 
         var days = down.IssueDate.DayNumber - up.IssueDate.DayNumber;

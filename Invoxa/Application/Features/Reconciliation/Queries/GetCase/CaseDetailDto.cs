@@ -1,4 +1,5 @@
-﻿using Application.Reconciliation;
+﻿using Application.Features.Reconciliation.Commands.ExplainDiscrepancy;
+using Application.Reconciliation;
 using Domain.Enums;
 
 namespace Application.Features.Reconciliation.Queries.GetCase;
@@ -28,6 +29,8 @@ public sealed record CaseDocumentDto(
 public sealed record CaseLinkDto(LinkType Type, Guid UpstreamId, Guid DownstreamId, LinkBasis Basis);
 
 // Facts only: the documents involved and the numbers cited. The values come from the documents themselves.
+// Explanation is the AI wording stored by "Explain this" (null until someone pressed it). It is one language
+// per row; the UI must label it AI-generated and show the real values beside it.
 public sealed record DiscrepancyDto(
     Guid Id,
     DiscrepancyType Type,
@@ -40,4 +43,5 @@ public sealed record DiscrepancyDto(
     Guid? ResolvedByUserId,
     string? ResolvedByName,
     DateTimeOffset? ResolvedAt,
-    DateTimeOffset DetectedAt);
+    DateTimeOffset DetectedAt,
+    ExplanationDto? Explanation);

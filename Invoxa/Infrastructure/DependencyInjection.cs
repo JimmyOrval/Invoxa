@@ -83,6 +83,7 @@ public static class DependencyInjection
         services.AddScoped<IReconciliationQueries, ReconciliationQueries>();
         services.AddScoped<IAuditLogQueries, AuditLogQueries>();
         services.AddScoped<IReportQueries, ReportQueries>();
+        services.AddScoped<IVendorQueries, VendorQueries>();
         services.AddScoped<IDiscrepancyRepository, DiscrepancyRepository>();
         
         services.AddScoped<IAppUserRepository, AppUserRepository>();
