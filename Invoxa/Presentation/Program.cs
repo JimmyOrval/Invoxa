@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Application;
 using Hangfire;
+using Hangfire.Dashboard;
 using Infrastructure;
 using Microsoft.OpenApi.Models;
 using Presentation.Auth;
@@ -64,11 +65,12 @@ app.UseCors(FrontendCorsPolicy);
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapControllers();
 
 // Hangfire's default filter allows local requests only. Kept deliberately: a browser cannot
 // send a bearer header to the dashboard, so a JWT-based guard would not work here.
 app.UseHangfireDashboard("/hangfire");
+
+app.MapControllers();
 
 app.MapGet("/", () => Results.Redirect("/swagger/index.html")).AllowAnonymous();
 

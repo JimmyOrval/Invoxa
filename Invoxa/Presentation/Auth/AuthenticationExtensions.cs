@@ -38,7 +38,7 @@ public static class AuthenticationExtensions
         // Deny by default: any endpoint without its own [Authorize]/[AllowAnonymous] needs a
         // valid token AND an active AppUser.
         services.AddAuthorizationBuilder()
-            .SetFallbackPolicy(new AuthorizationPolicyBuilder()
+            .SetDefaultPolicy(new AuthorizationPolicyBuilder()
                 .RequireAuthenticatedUser()
                 .RequireClaim(AppClaims.UserId)
                 .Build());
