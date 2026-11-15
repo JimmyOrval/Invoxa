@@ -40,4 +40,23 @@ public class ExplanationPromptsTests
         Assert.Contains("amount_difference: 200.00 USD", prompt);
         Assert.Contains("Arabic", prompt);
     }
+
+        [Fact]
+    public void The_arabic_prompt_gives_the_arabic_names_of_the_document_types()
+    {
+        var prompt = ExplanationPrompts.Build(Facts("Acme"), ExplanationLanguage.Arabic);
+
+        Assert.Contains("فاتورة", prompt);
+        Assert.Contains("أمر شراء", prompt);
+        Assert.Contains("سند دفع", prompt);
+        Assert.Contains("سجل مصرفي", prompt);
+    }
+
+    [Fact]
+    public void The_english_prompt_is_unchanged_by_the_arabic_mapping()
+    {
+        var prompt = ExplanationPrompts.Build(Facts("Acme"), ExplanationLanguage.English);
+
+        Assert.DoesNotContain("فاتورة", prompt);
+    }
 }

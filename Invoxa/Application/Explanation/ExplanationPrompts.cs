@@ -49,10 +49,13 @@ public static class ExplanationPrompts
         return sb.ToString();
     }
 
-    private static string LanguageInstruction(ExplanationLanguage language) => language switch
+        private static string LanguageInstruction(ExplanationLanguage language) => language switch
     {
         ExplanationLanguage.Arabic =>
-            "Arabic (keep document numbers, names and amounts exactly as given, with Western digits)",
+            "Arabic (keep document numbers, vendor names and amounts exactly as given, with Western digits). " +
+            "Write document types in Arabic everywhere they appear, including inside the computed_by_system " +
+            "values: Invoice = فاتورة, PurchaseOrder = أمر شراء, PaymentVoucher = سند دفع, " +
+            "BankStatement = سجل مصرفي. Do not leave an English type name in the sentence",
         _ => "English"
     };
 

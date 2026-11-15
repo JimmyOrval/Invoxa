@@ -12,6 +12,7 @@ namespace Presentation.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize]
 public class UsersController(ISender sender) : ControllerBase
 {
     [HttpPost]
