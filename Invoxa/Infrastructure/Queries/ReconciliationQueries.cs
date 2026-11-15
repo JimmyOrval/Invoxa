@@ -3,6 +3,7 @@ using Application.Common;
 using Application.Explanation;
 using Application.Features.Reconciliation.Commands.ExplainDiscrepancy;
 using Application.Features.Reconciliation.Queries.GetCase;
+using Application.Features.Reconciliation.Queries.GetExclusions;
 using Application.Features.Reconciliation.Queries.ListCases;
 using Application.Reconciliation;
 using Domain.Entities;
@@ -181,4 +182,43 @@ internal sealed class ReconciliationQueries(InvoxaDbContext db) : IReconciliatio
                 .OrderBy(d => ChainPosition(d.Type))
             ];
         }
+
+            public async Task<IReadOnlyList<ExclusionDto>> GetExclusionsAsync(Guid documentId, CancellationToken ct)
+    {
+        var forbidden = await db.Set<LinkDecision>()
+            .AsNoTracking()
+            .Where(l => l.Kind == LinkDecisionKind.Forbidden
+                        && (l.UpstreamDocumentId == documentId || l.DownstreamDocumentId == documentId))
+            .Select(l => new { l.UpstreamDocumentId, l.DownstreamDocumentId, l.DecidedAt })
+            .ToListAsync(ct);
+
+        if (forbidden.Count == 0) return [];
+
+        var otherIds = forbidden
+            .Select(l => l.UpstreamDocumentId == documentId ? l.DownstreamDocumentId : l.UpstreamDocumentId)
+            .ToList();
+
+        var others = await db.Documents
+            .AsNoTracking()
+            .Where(d => otherIds.Contains(d.Id))
+            .Select(d => new
+            {
+                d.Id, d.Type, d.Status, d.VendorName, d.DocumentNumber, d.IssueDate, d.TotalAmount, d.Currency
+            })
+            .ToDictionaryAsync(d => d.Id, ct);
+
+        return
+        [
+            .. forbidden
+                .OrderByDescending(l => l.DecidedAt)
+                .Select(l =>
+                {
+                    var otherId = l.UpstreamDocumentId == documentId ? l.DownstreamDocumentId : l.UpstreamDocumentId;
+                    var o = others[otherId]; // the FKs guarantee the document exists
+                    return new ExclusionDto(
+                        l.UpstreamDocumentId, l.DownstreamDocumentId, otherId, o.Type, o.Status,
+                        o.VendorName, o.DocumentNumber, o.IssueDate, o.TotalAmount, o.Currency, l.DecidedAt);
+                })
+        ];
+    }
 }

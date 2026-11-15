@@ -1,6 +1,7 @@
 ﻿using Application.Abstractions;
 using Application.Features.Reconciliation.Commands.ConfirmLink;
 using Application.Features.Reconciliation.Commands.ForbidLink;
+using Application.Features.Reconciliation.Commands.RemoveLinkExclusion;
 using Domain.Entities;
 using Domain.Enums;
 using Domain.Exceptions;
@@ -31,6 +32,7 @@ public class LinkDecisionCommandHandlerTests
 
     private ConfirmLinkCommandHandler ConfirmHandler() => new(_docs, _decisions, _audit, _user, _reconciliation);
     private ForbidLinkCommandHandler ForbidHandler() => new(_docs, _decisions, _audit, _user, _reconciliation);
+    private RemoveLinkExclusionCommandHandler RemoveHandler() => new(_docs, _decisions, _audit, _user, _reconciliation);
 
     private LinkDecision Existing(LinkDecisionKind kind) =>
         new(Guid.NewGuid(), _invoice.Id, _voucher.Id, kind, Guid.NewGuid());
@@ -135,6 +137,65 @@ public class LinkDecisionCommandHandlerTests
             ForbidHandler().Handle(new ForbidLinkCommand(closedInvoice.Id, _voucher.Id),
                 CancellationToken.None));
 
+        await AssertNothingHappened();
+    }
+
+        [Fact]
+    public async Task Removing_an_exclusion_deletes_it_audits_it_on_the_downstream_document_and_enqueues_after_the_commit()
+    {
+        var forbidden = Existing(LinkDecisionKind.Forbidden);
+        _decisions.FindPairAsync(_invoice.Id, _voucher.Id, Arg.Any<CancellationToken>()).Returns(forbidden);
+
+        await RemoveHandler().Handle(
+            new RemoveLinkExclusionCommand(_invoice.Id, _voucher.Id), CancellationToken.None);
+
+        _decisions.Received(1).Remove(forbidden);
+        _audit.Received(1).Add(Arg.Is<AuditLog>(a =>
+            a.Action == AuditAction.LinkExclusionRemoved
+            && a.EntityType == nameof(Document)
+            && a.EntityId == _voucher.Id
+            && a.OldValue == _invoice.Id.ToString()));
+        Received.InOrder(() =>
+        {
+            _decisions.SaveChangesAsync(Arg.Any<CancellationToken>());
+            _reconciliation.Enqueue();
+        });
+    }
+
+    [Fact]
+    public async Task Removing_an_exclusion_that_does_not_exist_changes_nothing()
+    {
+        await RemoveHandler().Handle(
+            new RemoveLinkExclusionCommand(_invoice.Id, _voucher.Id), CancellationToken.None);
+
+        _decisions.DidNotReceiveWithAnyArgs().Remove(null!);
+        await AssertNothingHappened();
+    }
+
+    [Fact]
+    public async Task Removing_an_exclusion_never_removes_a_confirmed_link()
+    {
+        _decisions.FindPairAsync(_invoice.Id, _voucher.Id, Arg.Any<CancellationToken>())
+            .Returns(Existing(LinkDecisionKind.Confirmed));
+
+        await RemoveHandler().Handle(
+            new RemoveLinkExclusionCommand(_invoice.Id, _voucher.Id), CancellationToken.None);
+
+        _decisions.DidNotReceiveWithAnyArgs().Remove(null!);
+        await AssertNothingHappened();
+    }
+
+    [Fact]
+    public async Task A_refused_removal_on_a_closed_document_changes_nothing()
+    {
+        var closedInvoice = TestDocuments.Verified(DocumentType.Invoice, closed: true);
+        _docs.GetTrackedAsync(closedInvoice.Id, Arg.Any<CancellationToken>()).Returns(closedInvoice);
+
+        await Assert.ThrowsAsync<BusinessRuleException>(() =>
+            RemoveHandler().Handle(
+                new RemoveLinkExclusionCommand(closedInvoice.Id, _voucher.Id), CancellationToken.None));
+
+        _decisions.DidNotReceiveWithAnyArgs().Remove(null!);
         await AssertNothingHappened();
     }
 }

@@ -4,9 +4,11 @@ using Application.Features.Reconciliation.Commands.DismissDiscrepancy;
 using Application.Features.Reconciliation.Commands.ExplainDiscrepancy;
 using Application.Features.Reconciliation.Commands.ForbidLink;
 using Application.Features.Reconciliation.Commands.ResolveDiscrepancy;
+using Application.Features.Reconciliation.Commands.RemoveLinkExclusion;
 using Application.Features.Reconciliation.Commands.RunReconciliation;
 using Application.Features.Reconciliation.Queries.GetCandidates;
 using Application.Features.Reconciliation.Queries.GetCase;
+using Application.Features.Reconciliation.Queries.GetExclusions;
 using Application.Features.Reconciliation.Queries.ListCases;
 using Domain.Enums;
 using MediatR;
@@ -79,6 +81,20 @@ public class ReconciliationController(ISender sender) : ControllerBase
             request.UpstreamDocumentId ?? Guid.Empty, request.DownstreamDocumentId ?? Guid.Empty), ct);
         return NoContent();
     }
+
+        // Undo an "unlink": the pair is no longer forbidden and the next recompute decides about it again.
+    [HttpPost("unexclude")]
+    public async Task<IActionResult> RemoveLinkExclusion([FromBody] LinkRequest request, CancellationToken ct)
+    {
+        await sender.Send(new RemoveLinkExclusionCommand(
+            request.UpstreamDocumentId ?? Guid.Empty, request.DownstreamDocumentId ?? Guid.Empty), ct);
+        return NoContent();
+    }
+
+    // Pairs excluded for this document (hidden from the candidate list). A plain array, newest first.
+    [HttpGet("documents/{id:guid}/exclusions")]
+    public async Task<ActionResult<IReadOnlyList<ExclusionDto>>> GetExclusions(Guid id, CancellationToken ct)
+        => Ok(await sender.Send(new GetExclusionsQuery(id), ct));
     
     // On-demand AI wording of the facts (what differs, never why). Both roles, any discrepancy status.
     [HttpPost("discrepancies/{id:guid}/explain")]

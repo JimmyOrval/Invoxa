@@ -1,0 +1,8 @@
+using FluentValidation;
+
+namespace Application.Features.Reconciliation.Queries.GetExclusions;
+
+public sealed class GetExclusionsQueryValidator : AbstractValidator<GetExclusionsQuery>
+{
+    public GetExclusionsQueryValidator() => RuleFor(x => x.DocumentId).NotEmpty();
+}

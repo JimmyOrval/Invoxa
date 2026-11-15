@@ -13,6 +13,9 @@ public interface ILinkDecisionRepository
     // Only stages; persisted by SaveChangesAsync together with the audit row.
     Task AddAsync(LinkDecision decision, CancellationToken ct);
 
+    // Only stages the deletion; persisted by SaveChangesAsync together with the audit row.
+    void Remove(LinkDecision decision);
+
     // Translates a stale write or a double insert into ConcurrentModificationException.
     Task SaveChangesAsync(CancellationToken ct);
 }

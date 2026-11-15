@@ -27,6 +27,8 @@ public class LinkDecisionRepository(InvoxaDbContext db) : ILinkDecisionRepositor
     public async Task AddAsync(LinkDecision decision, CancellationToken ct) =>
         await db.Set<LinkDecision>().AddAsync(decision, ct);
 
+    public void Remove(LinkDecision decision) => db.Set<LinkDecision>().Remove(decision);
+
     public async Task SaveChangesAsync(CancellationToken ct)
     {
         try
