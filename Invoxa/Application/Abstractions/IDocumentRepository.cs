@@ -9,4 +9,8 @@ public interface IDocumentRepository
     Task<Document?> GetTrackedAsync(
         Guid documentId,
         CancellationToken ct);
+    
+    // Refuses (ConcurrentModificationException) when the document changed after the caller read it.
+    // Call right after GetTrackedAsync, before touching anything.
+    void RequireVersion(Document document, uint expectedVersion);
 }

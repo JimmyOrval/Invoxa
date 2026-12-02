@@ -21,7 +21,7 @@ public sealed class GeminiDocumentExtractor(
     private static readonly JsonSerializerOptions PayloadJson = new()
         { PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower, PropertyNameCaseInsensitive = true };
 
-    public async Task<ExtractionOutcome> ExtractAsync(DocumentType type, byte[] file, string mimeType, CancellationToken ct)
+        public async Task<ExtractionOutcome> ExtractAsync(DocumentType type, byte[] file, string mimeType, CancellationToken ct)
     {
         var body = new
         {
@@ -46,11 +46,31 @@ public sealed class GeminiDocumentExtractor(
             }
         };
 
+        try
+        {
+            return await CallAsync(options.Value.Model, body, type, ct);
+        }
+        // Only a transient failure (503, 429, timeout, unparseable answer) tries the second model.
+        // A permanent one (bad key, bad request, a blocked or truncated answer) would fail the same way
+        // and would hide a real configuration problem.
+        catch (ExtractionException ex) when (ex.IsTransient && options.Value.Fallback is { } fallback)
+        {
+            logger.LogWarning(ex, "Extraction with {Primary} failed transiently; trying fallback {Fallback}.",
+                options.Value.Model, fallback);
+            var outcome = await CallAsync(fallback, body, type, ct);
+            logger.LogInformation("Extraction completed with fallback model {Fallback}.", fallback);
+            return outcome;
+        }
+    }
+
+    // One attempt against one model: the HTTP call, the checks on the answer, and the mapping.
+    private async Task<ExtractionOutcome> CallAsync(string model, object body, DocumentType type, CancellationToken ct)
+    {
         HttpResponseMessage response;
         try
         {
             response = await http.PostAsJsonAsync(
-                $"v1beta/models/{options.Value.Model}:generateContent", body, RequestJson, ct);
+                $"v1beta/models/{model}:generateContent", body, RequestJson, ct);
         }
         catch (HttpRequestException ex)
         {
@@ -67,7 +87,7 @@ public sealed class GeminiDocumentExtractor(
             {
                 var code = (int)response.StatusCode;
                 var detail = await response.Content.ReadAsStringAsync(ct);
-                logger.LogWarning("Gemini returned {Status}: {Detail}", code,
+                logger.LogWarning("Gemini ({Model}) returned {Status}: {Detail}", model, code,
                     detail.Length > 500 ? detail[..500] : detail);
                 // 408/429/5xx are worth retrying; 400/401/403/404 mean our config or request is wrong
                 throw new ExtractionException($"AI service returned HTTP {code}.",

@@ -16,6 +16,9 @@ public sealed class CorrectFieldCommandHandler(
         // Name says "extraction" but it is simply the tracked document with its reviews.
         var document = await documents.GetTrackedAsync(request.DocumentId, ct)
                        ?? throw new NotFoundException("Document", request.DocumentId);
+        
+        // A screen older than the stored document is refused before anything is touched.
+        documents.RequireVersion(document, request.ExpectedVersion!.Value);
 
         var userId = currentUser.UserId;
 

@@ -1,9 +1,13 @@
 ﻿using System.Net;
 using System.Net.Http.Json;
 using Application.Abstractions;
+using Application.Exceptions;
 using Domain.Entities;
+using Domain.Enums;
+using Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -54,6 +58,60 @@ public class UploadEndpointTests(WebApplicationFactory<Program> factory)
         var body = await response.Content.ReadFromJsonAsync<Presentation.Errors.ErrorResponse>();
         Assert.Equal("VALIDATION_ERROR", body!.ErrorCode);
     }
+    
+        [Fact]
+    public async Task A_screen_older_than_the_stored_document_is_refused()
+    {
+        var id = Guid.NewGuid();
+        try
+        {
+            await using (var seed = factory.Services.CreateAsyncScope())
+            {
+                var repo = seed.ServiceProvider.GetRequiredService<IDocumentRepository>();
+                await repo.AddAsync(
+                    new Document(id, DocumentType.Invoice, $"documents/{id}.png"),
+                    CancellationToken.None);
+                await repo.SaveChangesAsync(CancellationToken.None);
+            }
+
+            // reviewer B opens the document: the screen carries this version
+            uint seenByB;
+            await using (var readScope = factory.Services.CreateAsyncScope())
+            {
+                var dto = await readScope.ServiceProvider.GetRequiredService<IDocumentQueries>()
+                    .GetByIdAsync(id, CancellationToken.None);
+                seenByB = dto!.Version;
+            }
+
+            // reviewer A changes the document in the meantime
+            await using (var changeScope = factory.Services.CreateAsyncScope())
+            {
+                var repo = changeScope.ServiceProvider.GetRequiredService<IDocumentRepository>();
+                var doc = await repo.GetTrackedAsync(id, CancellationToken.None);
+                doc!.StartExtraction();
+                await repo.SaveChangesAsync(CancellationToken.None);
+            }
+
+            // B's save arrives later with the version B saw: refused ...
+            await using var saveScope = factory.Services.CreateAsyncScope();
+            var saveRepo = saveScope.ServiceProvider.GetRequiredService<IDocumentRepository>();
+            var tracked = await saveRepo.GetTrackedAsync(id, CancellationToken.None);
+            Assert.Throws<ConcurrentModificationException>(
+                () => saveRepo.RequireVersion(tracked!, seenByB));
+
+            // ... while the version a fresh screen carries is accepted
+            var fresh = await saveScope.ServiceProvider.GetRequiredService<IDocumentQueries>()
+                .GetByIdAsync(id, CancellationToken.None);
+            Assert.NotEqual(seenByB, fresh!.Version);
+            saveRepo.RequireVersion(tracked!, fresh.Version);
+        }
+        finally
+        {
+            await using var cleanup = factory.Services.CreateAsyncScope();
+            var db = cleanup.ServiceProvider.GetRequiredService<InvoxaDbContext>();
+            await db.Documents.Where(d => d.Id == id).ExecuteDeleteAsync();
+        }
+    }
 
     private sealed class StubStorage : IDocumentStorage
     {
@@ -73,6 +131,10 @@ public class UploadEndpointTests(WebApplicationFactory<Program> factory)
             Guid id,
             CancellationToken t)
             => Task.FromResult<Document?>(null);
+        public void RequireVersion(Document document, uint expectedVersion)
+        {
+            // No-op for this stub.
+        }
     }
     private sealed class StubScheduler : IExtractionJobScheduler
     {

@@ -9,16 +9,44 @@ using Presentation.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
+
 const string FrontendCorsPolicy = "Frontend";
 
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
-if (allowedOrigins.Length == 0)
-    throw new InvalidOperationException("Cors:AllowedOrigins must contain at least one origin.");
+var allowedOrigins = builder.Configuration
+    .GetSection("Cors:AllowedOrigins")
+    .Get<string[]>() ?? [];
 
-builder.Services.AddCors(o => o.AddPolicy(FrontendCorsPolicy, policy => policy
-    .WithOrigins(allowedOrigins)
-    .WithHeaders("Authorization", "Content-Type")
-    .WithMethods("GET", "POST", "PUT")));
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy(FrontendCorsPolicy, policy =>
+    {
+        policy
+            .SetIsOriginAllowed(origin =>
+            {
+                if (Uri.TryCreate(origin, UriKind.Absolute, out var uri))
+                {
+                    // Allow localhost during development
+                    if (uri.IsLoopback)
+                        return true;
+
+                    // Allow Cloudflare Tunnels
+                    if (uri.Scheme == Uri.UriSchemeHttps &&
+                        uri.Host.EndsWith(
+                            ".trycloudflare.com",
+                            StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+
+                // Allow explicitly configured origins
+                return allowedOrigins.Contains(
+                    origin,
+                    StringComparer.OrdinalIgnoreCase);
+            })
+            .AllowAnyHeader()
+            .AllowAnyMethod();
+    });
+});
+
 
 builder.Services.AddControllers()
     .AddJsonOptions(o => o.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter()));

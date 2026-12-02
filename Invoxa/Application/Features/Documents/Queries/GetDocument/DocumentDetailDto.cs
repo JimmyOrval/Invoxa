@@ -30,6 +30,8 @@ public sealed record DocumentDetailDto(
     // Computed by the handler at read time and never stored: flags depend on rules
     // that will change, and a stored flag would go stale the moment a field is corrected.
     public IReadOnlyList<ReviewFlag> Flags { get; init; } = [];
+    
+    public uint Version { get; init; }
 }
  
 public sealed record VendorDto(Guid Id, string Name, string? TaxId);

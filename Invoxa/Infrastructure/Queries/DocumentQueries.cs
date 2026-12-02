@@ -39,6 +39,7 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
                 d.VendorName,
                 d.VendorTaxId,
                 d.VendorId,
+                Version = EF.Property<uint>(d, "xmin"),
                 LinkedVendorName = d.Vendor != null ? d.Vendor.Name : null,
                 LinkedVendorTaxId = d.Vendor != null ? d.Vendor.TaxId : null
             })
@@ -74,7 +75,10 @@ internal sealed class DocumentQueries(InvoxaDbContext db) : IDocumentQueries
             doc.Id, doc.Type, doc.Status, doc.ExtractionStatus, doc.ExtractionError, doc.RejectionReason,
             doc.ImageQuality, doc.CreatedAt, doc.VendorName, doc.VendorTaxId, vendor,
             doc.DocumentNumber, doc.IssueDate, doc.TotalAmount,
-            doc.Currency, doc.UpstreamReferenceNumber, doc.CheckNumber, doc.ExtraFields, lineItems, reviews);
+            doc.Currency, doc.UpstreamReferenceNumber, doc.CheckNumber, doc.ExtraFields, lineItems, reviews)
+        {
+            Version = doc.Version
+        };
     }
  
     public async Task<PagedResult<DocumentListItemDto>> ListAsync(

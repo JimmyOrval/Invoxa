@@ -34,4 +34,13 @@ public class DocumentRepository(InvoxaDbContext db) : IDocumentRepository
             .AsSplitQuery()
             .FirstOrDefaultAsync(d => d.Id == id, ct);
     }
+    
+    public void RequireVersion(Document document, uint expectedVersion)
+    {
+        // OriginalValue is the xmin that was loaded a moment ago, i.e. the stored version right now.
+        var stored = db.Entry(document).Property<uint>("xmin").OriginalValue;
+        if (stored != expectedVersion)
+            throw new ConcurrentModificationException(
+                new DbUpdateConcurrencyException("The document changed after the caller read it."));
+    }
 }

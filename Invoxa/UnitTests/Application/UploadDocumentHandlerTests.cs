@@ -43,6 +43,11 @@ public class UploadDocumentHandlerTests
             {
                 return Task.FromResult<Document?>(null);
             }
+            
+            public void RequireVersion(Document document, uint expectedVersion)
+            {
+                // No-op for this fake.
+            }
         }
         private sealed class FakeScheduler(Fakes f) : IExtractionJobScheduler
         {

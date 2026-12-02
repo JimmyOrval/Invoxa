@@ -30,7 +30,7 @@ public class VerifyDocumentReconciliationTriggerTests
         var doc = TestDocuments.ExtractedInvoice();
         _docs.GetTrackedAsync(doc.Id, Arg.Any<CancellationToken>()).Returns(doc);
 
-        await Handler().Handle(new VerifyDocumentCommand(doc.Id), CancellationToken.None);
+        await Handler().Handle(new VerifyDocumentCommand(doc.Id, 1u), CancellationToken.None);
 
         Received.InOrder(() =>
         {
@@ -47,7 +47,7 @@ public class VerifyDocumentReconciliationTriggerTests
         _docs.GetTrackedAsync(doc.Id, Arg.Any<CancellationToken>()).Returns(doc);
 
         await Assert.ThrowsAsync<BusinessRuleException>(
-            () => Handler().Handle(new VerifyDocumentCommand(doc.Id), CancellationToken.None));
+            () => Handler().Handle(new VerifyDocumentCommand(doc.Id, 1u), CancellationToken.None));
 
         _reconciliation.DidNotReceive().Enqueue();
     }

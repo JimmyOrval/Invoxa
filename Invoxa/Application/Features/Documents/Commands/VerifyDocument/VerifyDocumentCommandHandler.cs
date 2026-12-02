@@ -18,6 +18,9 @@ public sealed class VerifyDocumentCommandHandler(
     {
         var document = await documents.GetTrackedAsync(request.DocumentId, ct)
                        ?? throw new NotFoundException("Document", request.DocumentId);
+        
+        // Verifying values the reviewer never saw is the dangerous case: refuse a stale screen first.
+        documents.RequireVersion(document, request.ExpectedVersion!.Value);
 
         // Refuse before touching master data. This also guarantees VendorName is present.
         document.EnsureVerifiable();

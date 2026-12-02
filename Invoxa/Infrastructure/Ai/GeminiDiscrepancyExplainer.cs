@@ -17,7 +17,7 @@ public sealed class GeminiDiscrepancyExplainer(
     private static readonly JsonSerializerOptions RequestJson = new()
         { DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull };
 
-    public async Task<string> ExplainAsync(
+        public async Task<string> ExplainAsync(
         DiscrepancyFacts facts,
         ExplanationLanguage language,
         CancellationToken ct)
@@ -36,11 +36,29 @@ public sealed class GeminiDiscrepancyExplainer(
             generationConfig = new { temperature = 0 }
         };
 
+        try
+        {
+            return await CallAsync(options.Value.Model, body, ct);
+        }
+        // Every failure here is one exception type, so any failure tries the second model once:
+        // a cheap text call, and an empty or over-long answer from one model may be fine from the other.
+        catch (ExplanationUnavailableException ex) when (options.Value.Fallback is { } fallback)
+        {
+            logger.LogWarning(ex, "Explanation with {Primary} failed; trying fallback {Fallback}.",
+                options.Value.Model, fallback);
+            var text = await CallAsync(fallback, body, ct);
+            logger.LogInformation("Explanation completed with fallback model {Fallback}.", fallback);
+            return text;
+        }
+    }
+
+    private async Task<string> CallAsync(string model, object body, CancellationToken ct)
+    {
         HttpResponseMessage response;
         try
         {
             response = await http.PostAsJsonAsync(
-                $"v1beta/models/{options.Value.Model}:generateContent",
+                $"v1beta/models/{model}:generateContent",
                 body, RequestJson, ct);
         }
         catch (HttpRequestException ex)
@@ -57,8 +75,8 @@ public sealed class GeminiDiscrepancyExplainer(
             if (!response.IsSuccessStatusCode)
             {
                 var detail = await response.Content.ReadAsStringAsync(ct);
-                logger.LogWarning("Gemini returned {Status} for an explanation: {Detail}",
-                    (int)response.StatusCode, detail.Length > 500 ? detail[..500] : detail);
+                logger.LogWarning("Gemini ({Model}) returned {Status} for an explanation: {Detail}",
+                    model, (int)response.StatusCode, detail.Length > 500 ? detail[..500] : detail);
                 throw new ExplanationUnavailableException($"AI service returned HTTP {(int)response.StatusCode}.");
             }
 

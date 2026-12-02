@@ -8,6 +8,7 @@ public sealed class CorrectFieldCommandValidator : AbstractValidator<CorrectFiel
     {
         RuleFor(x => x.DocumentId).NotEmpty();
         RuleFor(x => x.Field).IsInEnum();
+        RuleFor(x => x.ExpectedVersion).NotNull();
         RuleFor(x => x).Custom((command, context) =>
         {
             var error = CorrectedValueParser.ValidationError(command.Field, command.NewValue);

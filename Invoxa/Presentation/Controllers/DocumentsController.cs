@@ -66,14 +66,17 @@ public class DocumentsController(ISender sender) : ControllerBase
     public async Task<IActionResult> CorrectField(
         Guid id, CorrectableField field, [FromBody] CorrectFieldRequest request, CancellationToken ct)
     {
-        await sender.Send(new CorrectFieldCommand(id, field, request.Value, request.ConfirmLargeChange), ct);
+        await sender.Send(
+            new CorrectFieldCommand(id, field, request.Value, request.ConfirmLargeChange, request.ExpectedVersion), ct);
         return NoContent();
     }
     
     [HttpPost("{id:guid}/verify")]
-    public async Task<IActionResult> Verify(Guid id, CancellationToken ct)
+    public async Task<IActionResult> Verify(
+        Guid id, [FromBody] VerifyDocumentRequest request, CancellationToken ct)
     {
-        await sender.Send(new VerifyDocumentCommand(id), ct);
+        // ExpectedVersion is nullable on the wire so a missing value reaches the validator.
+        await sender.Send(new VerifyDocumentCommand(id, request.ExpectedVersion), ct);
         return NoContent();
     }
 
@@ -106,7 +109,9 @@ public class DocumentsController(ISender sender) : ControllerBase
         }
 }
 
-public sealed record CorrectFieldRequest(string? Value, bool ConfirmLargeChange = false);
+public sealed record CorrectFieldRequest(string? Value, bool ConfirmLargeChange = false, uint? ExpectedVersion = null);
+
+public sealed record VerifyDocumentRequest(uint? ExpectedVersion);
 
 public sealed record RejectDocumentRequest(string? Reason);
 
